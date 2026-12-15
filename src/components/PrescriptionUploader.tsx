@@ -1,186 +1,139 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import {
-  AlertCircle,
-  FileText,
-  Image as ImageIcon,
-  RefreshCw,
-  Trash2,
-  Upload,
-} from "lucide-react";
-import { usePharmacy } from "@/context/PharmacyContext";
+import React, { useEffect, useId, useState } from "react";
+import { CheckCircle2, FileText, Trash2, UploadCloud } from "lucide-react";
 import { validatePrescriptionFile } from "@/lib/validation";
+import { PrescriptionMeta } from "@/types/pharmacy";
 
 interface PrescriptionUploaderProps {
-  file: File | null;
-  onFileChange: (file: File | null) => void;
-  required?: boolean;
-  externalError?: string | null;
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  value: { file: File; meta: PrescriptionMeta } | null;
+  onChange: (next: { file: File; meta: PrescriptionMeta } | null) => void;
+  label?: string;
 }
 
 export function PrescriptionUploader({
-  file,
-  onFileChange,
-  required = false,
-  externalError = null,
+  value,
+  onChange,
+  label = "Upload Doctor's Prescription (JPG, PNG, WEBP, or PDF — max 5 MB)",
 }: PrescriptionUploaderProps) {
-  const { lang, t } = usePharmacy();
-  const inputRef = useRef<HTMLInputElement | null>(null);
-  const [localError, setLocalError] = useState<string | null>(null);
+  const inputId = useId();
+  const [error, setError] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!file || !file.type.startsWith("image/")) {
+    if (!value?.file || !value.file.type.startsWith("image/")) {
       setPreviewUrl(null);
       return;
     }
-    const url = URL.createObjectURL(file);
+
+    const url = URL.createObjectURL(value.file);
     setPreviewUrl(url);
+
     return () => {
       URL.revokeObjectURL(url);
     };
-  }, [file]);
+  }, [value]);
 
-  const handleSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selected = e.target.files?.[0];
-    if (!selected) return;
+  const handleFileSelect = (file: File | undefined) => {
+    if (!file) return;
+    setError(null);
 
-    const check = validatePrescriptionFile(selected);
-    if (!check.valid) {
-      const msg =
-        lang === "hi"
-          ? check.errorHi ?? check.errorEn ?? "Invalid file."
-          : lang === "hinglish"
-          ? check.errorHinglish ?? check.errorEn ?? "Invalid file."
-          : check.errorEn ?? "Invalid file.";
-      setLocalError(msg);
-      if (inputRef.current) inputRef.current.value = "";
+    const check = validatePrescriptionFile(file);
+    if (!check.ok) {
+      setError(check.error);
       return;
     }
 
-    setLocalError(null);
-    onFileChange(selected);
-  };
+    const meta: PrescriptionMeta = {
+      id: `RX-${Date.now().toString(36).toUpperCase()}-${Math.random()
+        .toString(36)
+        .slice(2, 6)
+        .toUpperCase()}`,
+      fileName: file.name,
+      mimeType: file.type,
+      sizeBytes: file.size,
+      uploadedAt: new Date().toISOString(),
+    };
 
-  const handleRemove = () => {
-    setLocalError(null);
-    onFileChange(null);
-    if (inputRef.current) inputRef.current.value = "";
+    onChange({ file, meta });
   };
-
-  const activeError = localError || externalError;
-  const isPdf = file?.type === "application/pdf";
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h3 className="text-sm font-bold text-slate-900 sm:text-base">
-            {t.prescription.title}
-            {required && <span className="ml-1 text-rose-700">*</span>}
-          </h3>
-          <p className="mt-0.5 text-xs text-slate-600">
-            {t.prescription.subtitle}
+    <div className="space-y-2.5">
+      <label
+        htmlFor={inputId}
+        className="block text-xs font-semibold uppercase tracking-wide text-[#52615e]"
+      >
+        {label}
+      </label>
+
+      {!value ? (
+        <label
+          htmlFor={inputId}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            handleFileSelect(e.dataTransfer.files?.[0]);
+          }}
+          className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#d8d1c5] bg-[#faf8f5] px-4 py-7 text-center transition-colors hover:border-[#0f5c52] hover:bg-emerald-50/40"
+        >
+          <div className="mb-2.5 flex h-11 w-11 items-center justify-center rounded-full bg-emerald-900/10 text-[#0f5c52]">
+            <UploadCloud className="h-5 w-5" />
+          </div>
+          <p className="text-sm font-semibold text-[#142220]">
+            Tap to choose file or drop prescription here
           </p>
-        </div>
-      </div>
-
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/jpeg,image/jpg,image/png,image/webp,application/pdf"
-        onChange={handleSelect}
-        className="hidden"
-        aria-label={t.prescription.chooseFile}
-      />
-
-      {!file ? (
-        <div className="mt-4">
-          <button
-            type="button"
-            onClick={() => inputRef.current?.click()}
-            className="touch-target flex w-full flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center transition-colors hover:border-teal-700 hover:bg-teal-50/40"
-          >
-            <Upload
-              className="h-6 w-6 text-teal-700"
-              aria-hidden="true"
-            />
-            <span className="mt-2 text-sm font-semibold text-teal-900">
-              {t.prescription.chooseFile}
-            </span>
-            <span className="mt-1 text-xs text-slate-500">
-              {t.prescription.helper}
-            </span>
-          </button>
-        </div>
+          <p className="mt-1 text-xs text-[#52615e]">
+            Clear photo of doctor&apos;s signature, date &amp; medicine names
+          </p>
+          <input
+            id={inputId}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,application/pdf"
+            className="sr-only"
+            onChange={(e) => handleFileSelect(e.target.files?.[0])}
+          />
+        </label>
       ) : (
-        <div className="mt-4 rounded-lg border border-teal-200 bg-teal-50/40 p-3">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex min-w-0 items-center gap-3">
-              {previewUrl ? (
-                <img
-                  src={previewUrl}
-                  alt="Prescription preview"
-                  className="h-16 w-16 shrink-0 rounded-md border border-slate-200 bg-white object-cover"
-                />
-              ) : (
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-teal-700">
-                  {isPdf ? (
-                    <FileText className="h-7 w-7" aria-hidden="true" />
-                  ) : (
-                    <ImageIcon className="h-7 w-7" aria-hidden="true" />
-                  )}
-                </div>
-              )}
-
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-slate-900">
-                  {file.name}
-                </p>
-                <p className="mt-0.5 text-xs text-slate-600">
-                  {isPdf ? t.prescription.pdfPreviewLabel : "Image"} •{" "}
-                  {formatBytes(file.size)}
-                </p>
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3.5">
+          <div className="flex items-center gap-3 overflow-hidden">
+            {previewUrl ? (
+              <img
+                src={previewUrl}
+                alt="Prescription preview"
+                className="h-14 w-14 shrink-0 rounded-xl border border-emerald-200 object-cover"
+              />
+            ) : (
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-white text-[#0f5c52] border border-emerald-200">
+                <FileText className="h-6 w-6" />
               </div>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                onClick={() => inputRef.current?.click()}
-                className="touch-target inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50"
-              >
-                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{t.prescription.replaceFile}</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleRemove}
-                className="touch-target inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100"
-              >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{t.prescription.removeFile}</span>
-              </button>
+            )}
+            <div className="min-w-0">
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-[#142220] truncate">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0f5c52]" />
+                <span className="truncate">{value.meta.fileName}</span>
+              </p>
+              <p className="text-xs text-[#52615e]">
+                {(value.meta.sizeBytes / 1024).toFixed(1)} KB • Ready for
+                pharmacist check
+              </p>
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={() => onChange(null)}
+            className="touch-target inline-flex items-center justify-center rounded-xl border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 transition-colors"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
         </div>
       )}
 
-      {activeError && (
-        <div
-          role="alert"
-          className="mt-3 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{activeError}</span>
-        </div>
+      {error && (
+        <p className="text-xs font-medium text-red-700" role="alert">
+          {error}
+        </p>
       )}
     </div>
   );

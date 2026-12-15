@@ -1,430 +1,257 @@
-import { STORE_CONFIG } from "@/config/store";
 import { SEED_MEDICINES } from "@/data/seedMedicines";
 import {
   getPrescriptionBlob,
-  readStorageJson,
+  safeReadJSON,
+  safeWriteJSON,
   savePrescriptionBlob,
-  writeStorageJson,
 } from "@/lib/storage";
 import {
+  calculateOrderTotals,
   normalizeIndianPhone,
-  validateIndianPhone,
-  validateMedicineInput,
-  validatePincode,
-  validatePrescriptionFile,
+  sanitizePlainText,
+  validateNewMedicine,
 } from "@/lib/validation";
 import {
   AvailabilityRequest,
-  CartItem,
-  FulfillmentMode,
+  CreateRequestInput,
   Medicine,
+  NewMedicineInput,
   Order,
-  OrderItemSnapshot,
   OrderStatus,
-  PrescriptionAttachment,
+  PaymentStatus,
+  PlaceOrderInput,
+  PrescriptionMeta,
+  StockStatus,
 } from "@/types/pharmacy";
 
 const KEYS = {
-  MEDICINES: "nmm_medicines_v1",
-  ORDERS: "nmm_orders_v1",
-  REQUESTS: "nmm_availability_requests_v1",
+  medicines: "nmm_medicines_v2",
+  orders: "nmm_orders_v2",
+  requests: "nmm_requests_v2",
 } as const;
 
 function generateId(prefix: string): string {
-  const rand = Math.random().toString(36).slice(2, 7).toUpperCase();
-  const stamp = Date.now().toString(36).slice(-4).toUpperCase();
-  return `${prefix}-${stamp}${rand}`;
-}
-
-export interface CreateOrderInput {
-  customerName: string;
-  customerPhone: string;
-  fulfillmentMode: FulfillmentMode;
-  pickupWindow?: string;
-  addressLine?: string;
-  landmark?: string;
-  pincode?: string;
-  deliveryNotes?: string;
-  cartItems: CartItem[];
-  prescriptionFile?: File | null;
-}
-
-export interface CreateAvailabilityRequestInput {
-  customerName: string;
-  customerPhone: string;
-  medicineName: string;
-  saltOrStrength?: string;
-  visitorCity?: string;
-  notes?: string;
+  const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+  const timePart = Date.now().toString(36).slice(-4).toUpperCase();
+  return `${prefix}-${timePart}${rand}`;
 }
 
 export const pharmacyRepository = {
-  // ---------------- MEDICINES ----------------
-  async getMedicines(): Promise<Medicine[]> {
-    const stored = readStorageJson<Medicine[] | null>(KEYS.MEDICINES, null);
-    if (!stored || stored.length === 0) {
-      writeStorageJson(KEYS.MEDICINES, SEED_MEDICINES);
+  getMedicines(): Medicine[] {
+    const stored = safeReadJSON<Medicine[] | null>(KEYS.medicines, null);
+    if (!stored || !Array.isArray(stored) || stored.length === 0) {
+      safeWriteJSON(KEYS.medicines, SEED_MEDICINES);
       return SEED_MEDICINES;
     }
     return stored;
   },
 
-  async addMedicine(
-    input: Omit<Medicine, "id" | "updatedAt">
-  ): Promise<Medicine> {
-    const check = validateMedicineInput(input);
-    if (!check.valid) {
-      throw new Error(check.errorEn ?? "Invalid medicine data.");
-    }
-
-    const current = await this.getMedicines();
-    const newMed: Medicine = {
-      ...input,
-      id: generateId("MED"),
-      updatedAt: new Date().toISOString(),
-    };
-    writeStorageJson(KEYS.MEDICINES, [newMed, ...current]);
-    return newMed;
-  },
-
-  async updateMedicine(
-    id: string,
-    updates: Partial<Omit<Medicine, "id" | "updatedAt">>
-  ): Promise<Medicine> {
-    const current = await this.getMedicines();
-    const idx = current.findIndex((m) => m.id === id);
-    if (idx === -1) {
-      throw new Error("Medicine not found.");
-    }
-
-    const merged: Medicine = {
-      ...current[idx],
-      ...updates,
-      updatedAt: new Date().toISOString(),
-    };
-
-    const check = validateMedicineInput(merged);
-    if (!check.valid) {
-      throw new Error(check.errorEn ?? "Invalid medicine update.");
-    }
-
-    const next = [...current];
-    next[idx] = merged;
-    writeStorageJson(KEYS.MEDICINES, next);
-    return merged;
-  },
-
-  async deleteMedicine(id: string): Promise<void> {
-    const current = await this.getMedicines();
-    const filtered = current.filter((m) => m.id !== id);
-    writeStorageJson(KEYS.MEDICINES, filtered);
-  },
-
-  async bulkImportMedicines(
-    items: Omit<Medicine, "id" | "updatedAt">[]
-  ): Promise<number> {
-    const current = await this.getMedicines();
-    const now = new Date().toISOString();
-    const created: Medicine[] = items.map((item) => ({
-      ...item,
-      id: generateId("MED"),
-      updatedAt: now,
-    }));
-    writeStorageJson(KEYS.MEDICINES, [...created, ...current]);
-    return created.length;
-  },
-
-  async resetCatalogToSeed(): Promise<Medicine[]> {
-    writeStorageJson(KEYS.MEDICINES, SEED_MEDICINES);
+  resetCatalog(): Medicine[] {
+    safeWriteJSON(KEYS.medicines, SEED_MEDICINES);
     return SEED_MEDICINES;
   },
 
-  // ---------------- ORDERS ----------------
-  async getOrders(): Promise<Order[]> {
-    return readStorageJson<Order[]>(KEYS.ORDERS, []);
+  addMedicine(input: NewMedicineInput): Medicine {
+    const check = validateNewMedicine(input);
+    if (!check.ok) {
+      throw new Error(check.error);
+    }
+
+    const current = this.getMedicines();
+    const newMedicine: Medicine = {
+      id: generateId("MED"),
+      name: sanitizePlainText(input.name, 100),
+      salt: sanitizePlainText(input.salt, 120),
+      manufacturer: sanitizePlainText(input.manufacturer, 100),
+      category: input.category,
+      packSize: sanitizePlainText(input.packSize, 80),
+      mrp: Number(input.mrp.toFixed(2)),
+      stockQty: input.stockQty,
+      stockStatus: input.stockStatus,
+      prescriptionType: input.prescriptionType,
+      usageNote: input.usageNote
+        ? sanitizePlainText(input.usageNote, 180)
+        : undefined,
+    };
+
+    const updated = [newMedicine, ...current];
+    safeWriteJSON(KEYS.medicines, updated);
+    return newMedicine;
   },
 
-  async getOrderById(orderId: string): Promise<Order | null> {
-    const orders = await this.getOrders();
-    return (
-      orders.find((o) => o.id.toLowerCase() === orderId.trim().toLowerCase()) ??
-      null
+  updateMedicineStock(
+    medicineId: string,
+    stockQty: number,
+    stockStatus: StockStatus
+  ): Medicine[] {
+    const safeQty = Math.max(0, Math.floor(stockQty));
+    const current = this.getMedicines();
+    const updated = current.map((med) =>
+      med.id === medicineId
+        ? { ...med, stockQty: safeQty, stockStatus }
+        : med
     );
+    safeWriteJSON(KEYS.medicines, updated);
+    return updated;
   },
 
-  async findOrdersByQuery(query: string): Promise<Order[]> {
-    const q = query.trim().toLowerCase();
-    if (!q) return [];
-    const normalizedPhone = normalizeIndianPhone(q);
-    const orders = await this.getOrders();
+  getOrders(): Order[] {
+    const stored = safeReadJSON<Order[]>(KEYS.orders, []);
+    return Array.isArray(stored) ? stored : [];
+  },
 
-    return orders.filter(
-      (o) =>
-        o.id.toLowerCase() === q ||
-        o.customerPhone === normalizedPhone ||
-        o.customerPhone.includes(q)
+  async placeOrder(input: PlaceOrderInput): Promise<Order> {
+    if (!input.items.length) {
+      throw new Error("Your bag is empty.");
+    }
+
+    const requiresPrescription = input.items.some(
+      (item) => item.prescriptionType === "RX"
     );
-  },
 
-  async createOrder(input: CreateOrderInput): Promise<Order> {
-    if (!input.customerName || input.customerName.trim().length < 2) {
-      throw new Error("Please enter a valid customer name.");
+    if (requiresPrescription && !input.prescription) {
+      throw new Error("Prescription upload is required for Rx medicines.");
     }
 
-    const phoneCheck = validateIndianPhone(input.customerPhone);
-    if (!phoneCheck.valid) {
-      throw new Error(phoneCheck.errorEn ?? "Invalid mobile number.");
-    }
-
-    if (!input.cartItems || input.cartItems.length === 0) {
-      throw new Error("Your cart is empty.");
-    }
-
-    if (input.fulfillmentMode === "LOCAL_DELIVERY") {
-      if (!input.addressLine || input.addressLine.trim().length < 5) {
-        throw new Error("Please enter a complete delivery address.");
-      }
-      if (!input.landmark || input.landmark.trim().length < 2) {
-        throw new Error("Please enter a nearby landmark for local delivery.");
-      }
-      const pinCheck = validatePincode(
-        input.pincode ?? "",
-        [...STORE_CONFIG.serviceablePincodes]
+    let savedMeta: PrescriptionMeta | undefined;
+    if (input.prescription) {
+      await savePrescriptionBlob(
+        input.prescription.meta.id,
+        input.prescription.file
       );
-      if (!pinCheck.valid) {
-        throw new Error(pinCheck.errorEn ?? "Pincode is not serviceable.");
-      }
+      savedMeta = input.prescription.meta;
     }
 
-    const catalog = await this.getMedicines();
-    const snapshots: OrderItemSnapshot[] = [];
-
-    for (const item of input.cartItems) {
-      if (item.quantity <= 0) continue;
-      const med = catalog.find((m) => m.id === item.medicineId);
-      if (!med) {
-        throw new Error("One or more medicines in your cart are no longer available.");
-      }
-      if (med.stockStatus === "ON_REQUEST") {
-        throw new Error(
-          `${med.name} is available on prior request only. Please use Check Availability.`
-        );
-      }
-      snapshots.push({
-        medicineId: med.id,
-        name: med.name,
-        salt: med.salt,
-        packSize: med.packSize,
-        mrp: med.mrp,
-        quantity: item.quantity,
-        prescriptionType: med.prescriptionType,
-      });
-    }
-
-    if (snapshots.length === 0) {
-      throw new Error("No valid items in cart.");
-    }
-
-    // STRICT HYBRID RX ENFORCEMENT (Cannot be bypassed from UI)
-    const requiresPrescription = snapshots.some(
-      (i) => i.prescriptionType === "RX"
-    );
-
-    let prescriptionAttachment: PrescriptionAttachment | undefined;
-
-    if (requiresPrescription) {
-      if (!input.prescriptionFile) {
-        throw new Error(
-          "A valid doctor's prescription (image or PDF) is strictly required for Rx medicines."
-        );
-      }
-      const fileCheck = validatePrescriptionFile(input.prescriptionFile);
-      if (!fileCheck.valid) {
-        throw new Error(fileCheck.errorEn ?? "Invalid prescription file.");
-      }
-
-      const rxId = generateId("RX");
-      await savePrescriptionBlob(rxId, input.prescriptionFile);
-      prescriptionAttachment = {
-        id: rxId,
-        fileName: input.prescriptionFile.name,
-        mimeType: input.prescriptionFile.type,
-        sizeBytes: input.prescriptionFile.size,
-        uploadedAt: new Date().toISOString(),
-      };
-    } else if (input.prescriptionFile) {
-      // Optional prescription attached even for OTC-only order
-      const fileCheck = validatePrescriptionFile(input.prescriptionFile);
-      if (fileCheck.valid) {
-        const rxId = generateId("RX");
-        await savePrescriptionBlob(rxId, input.prescriptionFile);
-        prescriptionAttachment = {
-          id: rxId,
-          fileName: input.prescriptionFile.name,
-          mimeType: input.prescriptionFile.type,
-          sizeBytes: input.prescriptionFile.size,
-          uploadedAt: new Date().toISOString(),
-        };
-      }
-    }
-
-    const totalAmount = Number(
-      snapshots
-        .reduce((sum, item) => sum + item.mrp * item.quantity, 0)
-        .toFixed(2)
-    );
-
-    const now = new Date().toISOString();
-    const initialStatus: OrderStatus = requiresPrescription
-      ? "PENDING_RX_VERIFICATION"
-      : "APPROVED";
+    const totals = calculateOrderTotals(input.items, input.fulfillmentMode);
+    const paymentStatus: PaymentStatus =
+      input.paymentMethod === "PAY_AT_COUNTER"
+        ? "PAY_AT_COUNTER"
+        : input.paymentVerified
+          ? "PAID"
+          : "PENDING";
 
     const newOrder: Order = {
       id: generateId("NMM"),
-      customerName: input.customerName.trim(),
+      createdAt: new Date().toISOString(),
+      customerName: sanitizePlainText(input.customerName, 80),
       customerPhone: normalizeIndianPhone(input.customerPhone),
       fulfillmentMode: input.fulfillmentMode,
-      pickupWindow:
-        input.fulfillmentMode === "STORE_PICKUP"
-          ? input.pickupWindow || STORE_CONFIG.pickupWindows[0]
-          : undefined,
-      addressLine:
-        input.fulfillmentMode === "LOCAL_DELIVERY"
-          ? input.addressLine?.trim()
-          : undefined,
-      landmark:
-        input.fulfillmentMode === "LOCAL_DELIVERY"
-          ? input.landmark?.trim()
-          : undefined,
-      pincode:
-        input.fulfillmentMode === "LOCAL_DELIVERY"
-          ? input.pincode?.trim()
-          : undefined,
-      deliveryNotes: input.deliveryNotes?.trim() || undefined,
-      items: snapshots,
-      totalAmount,
+      pickupWindow: input.pickupWindow
+        ? sanitizePlainText(input.pickupWindow, 60)
+        : undefined,
+      addressLine: input.addressLine
+        ? sanitizePlainText(input.addressLine, 180)
+        : undefined,
+      landmark: input.landmark
+        ? sanitizePlainText(input.landmark, 100)
+        : undefined,
+      pincode: input.pincode ? sanitizePlainText(input.pincode, 10) : undefined,
+      items: input.items,
+      subtotalAmount: totals.subtotalAmount,
+      deliveryFee: totals.deliveryFee,
+      totalAmount: totals.totalAmount,
+      paymentMethod: input.paymentMethod,
+      paymentStatus,
+      paymentReference: input.paymentReference
+        ? sanitizePlainText(input.paymentReference, 60)
+        : undefined,
       requiresPrescription,
-      prescription: prescriptionAttachment,
-      status: initialStatus,
-      createdAt: now,
-      updatedAt: now,
+      prescription: savedMeta,
+      status: requiresPrescription ? "PENDING_RX_VERIFICATION" : "APPROVED",
     };
 
-    const existing = await this.getOrders();
-    writeStorageJson(KEYS.ORDERS, [newOrder, ...existing]);
+    const current = this.getOrders();
+    const updated = [newOrder, ...current];
+    safeWriteJSON(KEYS.orders, updated);
     return newOrder;
   },
 
-  async updateOrderStatus(
+  updateOrderStatus(
     orderId: string,
     status: OrderStatus,
     pharmacistNote?: string
-  ): Promise<Order> {
-    const orders = await this.getOrders();
-    const idx = orders.findIndex((o) => o.id === orderId);
-    if (idx === -1) {
-      throw new Error("Order not found.");
-    }
+  ): Order[] {
+    const current = this.getOrders();
+    const cleanNote = pharmacistNote
+      ? sanitizePlainText(pharmacistNote, 240)
+      : undefined;
 
-    const updated: Order = {
-      ...orders[idx],
-      status,
-      pharmacistNote:
-        pharmacistNote !== undefined
-          ? pharmacistNote.trim() || undefined
-          : orders[idx].pharmacistNote,
-      updatedAt: new Date().toISOString(),
-    };
-
-    const next = [...orders];
-    next[idx] = updated;
-    writeStorageJson(KEYS.ORDERS, next);
+    const updated = current.map((order) =>
+      order.id === orderId
+        ? {
+            ...order,
+            status,
+            pharmacistNote:
+              cleanNote !== undefined ? cleanNote : order.pharmacistNote,
+          }
+        : order
+    );
+    safeWriteJSON(KEYS.orders, updated);
     return updated;
   },
 
-  async attachUpdatedPrescription(
+  async reuploadPrescription(
     orderId: string,
-    file: File
-  ): Promise<Order> {
-    const fileCheck = validatePrescriptionFile(file);
-    if (!fileCheck.valid) {
-      throw new Error(fileCheck.errorEn ?? "Invalid prescription file.");
-    }
-
-    const orders = await this.getOrders();
-    const idx = orders.findIndex((o) => o.id === orderId);
-    if (idx === -1) {
-      throw new Error("Order not found.");
-    }
-
-    const rxId = generateId("RX");
-    await savePrescriptionBlob(rxId, file);
-
-    const updated: Order = {
-      ...orders[idx],
-      prescription: {
-        id: rxId,
-        fileName: file.name,
-        mimeType: file.type,
-        sizeBytes: file.size,
-        uploadedAt: new Date().toISOString(),
-      },
-      status: "PENDING_RX_VERIFICATION",
-      updatedAt: new Date().toISOString(),
-    };
-
-    const next = [...orders];
-    next[idx] = updated;
-    writeStorageJson(KEYS.ORDERS, next);
+    file: File,
+    meta: PrescriptionMeta
+  ): Promise<Order[]> {
+    await savePrescriptionBlob(meta.id, file);
+    const current = this.getOrders();
+    const updated = current.map((order) =>
+      order.id === orderId
+        ? {
+            ...order,
+            prescription: meta,
+            status: "PENDING_RX_VERIFICATION" as OrderStatus,
+            pharmacistNote: "Updated prescription uploaded by customer.",
+          }
+        : order
+    );
+    safeWriteJSON(KEYS.orders, updated);
     return updated;
   },
 
-  async getPrescriptionFileBlob(attachmentId: string): Promise<Blob | null> {
-    return getPrescriptionBlob(attachmentId);
+  async fetchPrescriptionBlob(prescriptionId: string): Promise<Blob | null> {
+    return getPrescriptionBlob(prescriptionId);
   },
 
-  // ---------------- AVAILABILITY REQUESTS ----------------
-  async getAvailabilityRequests(): Promise<AvailabilityRequest[]> {
-    return readStorageJson<AvailabilityRequest[]>(KEYS.REQUESTS, []);
+  getRequests(): AvailabilityRequest[] {
+    const stored = safeReadJSON<AvailabilityRequest[]>(KEYS.requests, []);
+    return Array.isArray(stored) ? stored : [];
   },
 
-  async createAvailabilityRequest(
-    input: CreateAvailabilityRequestInput
-  ): Promise<AvailabilityRequest> {
-    if (!input.customerName || input.customerName.trim().length < 2) {
-      throw new Error("Please enter your name.");
-    }
-    const phoneCheck = validateIndianPhone(input.customerPhone);
-    if (!phoneCheck.valid) {
-      throw new Error(phoneCheck.errorEn ?? "Invalid mobile number.");
-    }
-    if (!input.medicineName || input.medicineName.trim().length < 2) {
-      throw new Error("Please enter the medicine name.");
-    }
-
-    const req: AvailabilityRequest = {
+  createRequest(input: CreateRequestInput): AvailabilityRequest {
+    const newRequest: AvailabilityRequest = {
       id: generateId("REQ"),
-      customerName: input.customerName.trim(),
-      customerPhone: normalizeIndianPhone(input.customerPhone),
-      medicineName: input.medicineName.trim(),
-      saltOrStrength: input.saltOrStrength?.trim() || undefined,
-      visitorCity: input.visitorCity?.trim() || undefined,
-      notes: input.notes?.trim() || undefined,
       createdAt: new Date().toISOString(),
+      medicineName: sanitizePlainText(input.medicineName, 120),
+      saltOrStrength: input.saltOrStrength
+        ? sanitizePlainText(input.saltOrStrength, 120)
+        : undefined,
+      customerName: sanitizePlainText(input.customerName, 80),
+      customerPhone: normalizeIndianPhone(input.customerPhone),
+      visitorCity: input.visitorCity
+        ? sanitizePlainText(input.visitorCity, 80)
+        : undefined,
+      notes: input.notes ? sanitizePlainText(input.notes, 240) : undefined,
       status: "OPEN",
     };
 
-    const existing = await this.getAvailabilityRequests();
-    writeStorageJson(KEYS.REQUESTS, [req, ...existing]);
-    return req;
+    const current = this.getRequests();
+    const updated = [newRequest, ...current];
+    safeWriteJSON(KEYS.requests, updated);
+    return newRequest;
   },
 
-  async updateAvailabilityRequestStatus(
-    id: string,
+  updateRequestStatus(
+    requestId: string,
     status: AvailabilityRequest["status"]
-  ): Promise<void> {
-    const existing = await this.getAvailabilityRequests();
-    const updated = existing.map((r) => (r.id === id ? { ...r, status } : r));
-    writeStorageJson(KEYS.REQUESTS, updated);
+  ): AvailabilityRequest[] {
+    const current = this.getRequests();
+    const updated = current.map((req) =>
+      req.id === requestId ? { ...req, status } : req
+    );
+    safeWriteJSON(KEYS.requests, updated);
+    return updated;
   },
 };

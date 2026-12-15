@@ -4,17 +4,17 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Clock,
   Menu,
   Phone,
-  ShieldPlus,
+  ShieldCheck,
   ShoppingBag,
   X,
 } from "lucide-react";
-import { STORE_CONFIG } from "@/config/store";
 import { usePharmacy } from "@/context/PharmacyContext";
 import { Language } from "@/types/pharmacy";
 
-const LANG_OPTIONS: { code: Language; label: string }[] = [
+const LANGUAGE_OPTIONS: { code: Language; label: string }[] = [
   { code: "en", label: "EN" },
   { code: "hinglish", label: "Hinglish" },
   { code: "hi", label: "हिंदी" },
@@ -22,103 +22,102 @@ const LANG_OPTIONS: { code: Language; label: string }[] = [
 
 export function Navbar() {
   const pathname = usePathname();
-  const { lang, setLang, t, cartCount } = usePharmacy();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { language, setLanguage, dict, cartCount, isHydrated } = usePharmacy();
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   const navLinks = [
-    { href: "/", label: t.nav.medicines },
-    { href: "/request-medicine", label: t.nav.requestMedicine },
-    { href: "/track-order", label: t.nav.trackOrder },
-    { href: "/admin", label: t.nav.admin },
+    { href: "/", label: dict.nav.medicines },
+    { href: "/request-medicine", label: dict.nav.requestMedicine },
+    { href: "/track-order", label: dict.nav.trackOrder },
+    { href: "/admin", label: dict.nav.admin },
   ];
 
-  const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href);
-
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
-      {/* Top compact utility strip */}
-      <div className="border-b border-slate-100 bg-teal-900 text-teal-50">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs">
-          <div className="flex items-center gap-3">
-            <span className="font-medium">
-              {lang === "hi"
-                ? STORE_CONFIG.timingsHi
-                : lang === "hinglish"
-                ? STORE_CONFIG.timingsHinglish
-                : STORE_CONFIG.timingsEn}
+    <header className="sticky top-0 z-40 border-b border-[#e6e1d8] glass-surface">
+      {/* Top utility strip */}
+      <div className="bg-[#0f5c52] text-emerald-50">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-1.5 text-xs sm:px-6 lg:px-8">
+          <div className="flex items-center gap-4">
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <Clock className="h-3.5 w-3.5 text-emerald-200" />
+              {dict.store.openHours}
+            </span>
+            <span className="hidden items-center gap-1.5 text-emerald-100/90 sm:inline-flex">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-200" />
+              {dict.store.pharmacistBadge}
             </span>
           </div>
           <a
-            href={`tel:${STORE_CONFIG.phoneDisplay.replace(/\s+/g, "")}`}
-            className="inline-flex items-center gap-1.5 font-medium text-white hover:underline"
+            href="tel:+919839042155"
+            className="inline-flex items-center gap-1.5 font-semibold tracking-wide text-white hover:text-emerald-200 transition-colors"
           >
-            <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{STORE_CONFIG.phoneDisplay}</span>
+            <Phone className="h-3.5 w-3.5" />
+            <span>+91 98390 42155</span>
           </a>
         </div>
       </div>
 
-      {/* Main Navigation Bar */}
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-        {/* Brand */}
+      {/* Main navigation bar */}
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
         <Link
           href="/"
-          className="flex min-w-0 items-center gap-2.5 text-slate-900"
-          onClick={() => setMobileMenuOpen(false)}
+          className="group flex items-center gap-3 focus:outline-none"
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-teal-700 text-white">
-            <ShieldPlus className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-base font-bold leading-tight text-slate-900 sm:text-lg">
-              {STORE_CONFIG.name}
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0f5c52] text-white shadow-sm transition-transform duration-200 group-hover:scale-105">
+            <span className="font-serif text-lg font-bold tracking-tight">
+              NM
+            </span>
+          </div>
+          <div className="leading-tight">
+            <p className="font-serif text-base font-bold tracking-tight text-[#142220] sm:text-lg">
+              {dict.store.name}
             </p>
-            <p className="hidden truncate text-xs text-slate-600 sm:block">
-              {lang === "hi"
-                ? STORE_CONFIG.taglineHi
-                : lang === "hinglish"
-                ? STORE_CONFIG.taglineHinglish
-                : STORE_CONFIG.taglineEn}
+            <p className="text-[11px] font-medium text-[#52615e]">
+              {dict.store.tagline}
             </p>
           </div>
         </Link>
 
-        {/* Desktop Nav Links */}
-        <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
-          {navLinks.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                isActive(item.href)
-                  ? "bg-teal-50 text-teal-800"
-                  : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
-              }`}
-            >
-              {item.label}
-            </Link>
-          ))}
+        {/* Desktop Links */}
+        <nav className="hidden items-center gap-1 md:flex">
+          {navLinks.map((link) => {
+            const active =
+              link.href === "/"
+                ? pathname === "/"
+                : pathname.startsWith(link.href);
+
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+                  active
+                    ? "bg-emerald-900/10 text-[#0f5c52] font-semibold"
+                    : "text-[#52615e] hover:bg-stone-100 hover:text-[#142220]"
+                }`}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
         </nav>
 
-        {/* Right Controls: Language Switcher + Cart + Mobile Menu */}
-        <div className="flex items-center gap-2">
-          {/* 3-Way Language Switcher (Desktop & Tablet) */}
+        {/* Right Controls: Language + Cart + Mobile Toggle */}
+        <div className="flex items-center gap-2.5">
           <div
+            className="hidden items-center rounded-full border border-[#e6e1d8] bg-white p-0.5 sm:flex"
             role="group"
-            aria-label="Language selector"
-            className="hidden items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 sm:inline-flex"
+            aria-label="Language switcher"
           >
-            {LANG_OPTIONS.map((opt) => (
+            {LANGUAGE_OPTIONS.map((opt) => (
               <button
                 key={opt.code}
                 type="button"
-                onClick={() => setLang(opt.code)}
-                aria-pressed={lang === opt.code}
-                className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                  lang === opt.code
-                    ? "bg-teal-700 text-white"
-                    : "text-slate-700 hover:text-slate-900"
+                onClick={() => setLanguage(opt.code)}
+                className={`rounded-full px-2.5 py-1 text-xs font-semibold transition-all ${
+                  language === opt.code
+                    ? "bg-[#0f5c52] text-white shadow-xs"
+                    : "text-[#52615e] hover:text-[#142220]"
                 }`}
               >
                 {opt.label}
@@ -126,82 +125,74 @@ export function Navbar() {
             ))}
           </div>
 
-          {/* Cart Button */}
           <Link
             href="/cart"
-            onClick={() => setMobileMenuOpen(false)}
-            className="touch-target relative inline-flex items-center gap-2 rounded-lg border border-teal-700 bg-teal-700 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-800"
+            className="touch-target inline-flex items-center gap-2 rounded-xl bg-[#142220] px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#0f5c52] active:scale-[0.98]"
           >
-            <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">{t.nav.cart}</span>
-            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-xs font-bold text-teal-800">
-              {cartCount}
+            <ShoppingBag className="h-4 w-4" />
+            <span className="hidden sm:inline">{dict.nav.cart}</span>
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-400/20 px-1.5 text-xs font-bold text-emerald-200">
+              {isHydrated ? cartCount : 0}
             </span>
           </Link>
 
-          {/* Mobile Menu Toggle */}
           <button
             type="button"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            aria-expanded={mobileMenuOpen}
-            aria-label="Toggle navigation menu"
-            className="touch-target inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 lg:hidden"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            aria-label="Toggle menu"
+            className="touch-target inline-flex items-center justify-center rounded-xl border border-[#e6e1d8] bg-white p-2 text-[#142220] md:hidden"
           >
-            {mobileMenuOpen ? (
-              <X className="h-5 w-5" aria-hidden="true" />
+            {mobileOpen ? (
+              <X className="h-5 w-5" />
             ) : (
-              <Menu className="h-5 w-5" aria-hidden="true" />
+              <Menu className="h-5 w-5" />
             )}
           </button>
         </div>
       </div>
 
       {/* Mobile Drawer */}
-      {mobileMenuOpen && (
-        <div className="border-t border-slate-200 bg-white px-4 py-3 lg:hidden">
-          {/* Mobile 3-Way Language Switcher */}
-          <div className="mb-3 flex items-center justify-between gap-2 sm:hidden">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Language
-            </span>
-            <div
-              role="group"
-              aria-label="Language selector mobile"
-              className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5"
-            >
-              {LANG_OPTIONS.map((opt) => (
-                <button
-                  key={opt.code}
-                  type="button"
-                  onClick={() => setLang(opt.code)}
-                  aria-pressed={lang === opt.code}
-                  className={`rounded-md px-2.5 py-1.5 text-xs font-semibold ${
-                    lang === opt.code
-                      ? "bg-teal-700 text-white"
-                      : "text-slate-700"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
-            {navLinks.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className={`touch-target flex items-center rounded-lg px-3 py-2.5 text-sm font-medium ${
-                  isActive(item.href)
-                    ? "bg-teal-50 text-teal-800"
-                    : "text-slate-800 hover:bg-slate-100"
+      {mobileOpen && (
+        <div className="border-t border-[#e6e1d8] bg-white px-4 py-4 md:hidden animate-fade-rise">
+          <div className="mb-3 flex items-center gap-1.5 rounded-xl bg-stone-100 p-1">
+            {LANGUAGE_OPTIONS.map((opt) => (
+              <button
+                key={opt.code}
+                type="button"
+                onClick={() => setLanguage(opt.code)}
+                className={`flex-1 rounded-lg py-1.5 text-xs font-semibold transition-all ${
+                  language === opt.code
+                    ? "bg-[#0f5c52] text-white shadow-xs"
+                    : "text-[#52615e]"
                 }`}
               >
-                {item.label}
-              </Link>
+                {opt.label}
+              </button>
             ))}
+          </div>
+
+          <nav className="flex flex-col gap-1">
+            {navLinks.map((link) => {
+              const active =
+                link.href === "/"
+                  ? pathname === "/"
+                  : pathname.startsWith(link.href);
+
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMobileOpen(false)}
+                  className={`touch-target flex items-center rounded-xl px-3.5 py-2.5 text-sm font-medium ${
+                    active
+                      ? "bg-emerald-900/10 text-[#0f5c52] font-semibold"
+                      : "text-[#142220] hover:bg-stone-100"
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
           </nav>
         </div>
       )}

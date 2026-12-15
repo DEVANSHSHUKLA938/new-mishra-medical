@@ -1,26 +1,32 @@
 "use client";
 
-import React, { useState } from "react";
-import Link from "next/link";
+import React, { useEffect, useMemo, useState } from "react";
 import {
-  ArrowLeft,
+  AlertCircle,
+  CheckCircle2,
   ClipboardList,
   Eye,
   FileText,
-  MessageSquare,
+  IndianRupee,
+  KeyRound,
+  Lock,
   Package,
   Phone,
   Plus,
   RotateCcw,
   ShieldCheck,
-  Trash2,
   X,
 } from "lucide-react";
 import { usePharmacy } from "@/context/PharmacyContext";
-import { getOrderStatusLabel, getStockLabel } from "@/lib/i18n";
-import { pharmacyRepository } from "@/lib/repository";
+import {
+  getOrderStatusLabel,
+  getPaymentMethodLabel,
+  getPaymentStatusLabel,
+  getStockLabel,
+} from "@/lib/i18n";
 import { VALID_CATEGORIES } from "@/lib/validation";
 import {
+  AvailabilityRequest,
   MedicineCategory,
   Order,
   OrderStatus,
@@ -28,7 +34,7 @@ import {
   StockStatus,
 } from "@/types/pharmacy";
 
-type AdminTab = "ORDERS" | "INVENTORY" | "REQUESTS";
+type AdminTab = "orders" | "inventory" | "requests";
 
 const ORDER_STATUSES: OrderStatus[] = [
   "PENDING_RX_VERIFICATION",
@@ -42,407 +48,582 @@ const ORDER_STATUSES: OrderStatus[] = [
 
 const STOCK_STATUSES: StockStatus[] = ["IN_STOCK", "LOW_STOCK", "ON_REQUEST"];
 
-export default function AdminPage() {
-  const {
-    lang,
-    t,
-    orders,
-    medicines,
-    requests,
-    updateOrderStatus,
-    addMedicine,
-    updateMedicine,
-    deleteMedicine,
-    resetCatalog,
-    showToast,
-  } = usePharmacy();
+function PharmacistLockScreen({
+  onUnlock,
+}: {
+  onUnlock: (pin: string) => boolean;
+}) {
+  const [pin, setPin] = useState("");
+  const [error, setError] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<AdminTab>("ORDERS");
-
-  // Order note drafts per order ID
-  const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
-
-  // Prescription preview modal state
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [previewMime, setPreviewMime] = useState<string>("");
-  const [previewName, setPreviewName] = useState<string>("");
-
-  // Add Medicine form state
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [medName, setMedName] = useState("");
-  const [medSalt, setMedSalt] = useState("");
-  const [medBrand, setMedBrand] = useState("");
-  const [medCategory, setMedCategory] = useState<MedicineCategory>(
-    VALID_CATEGORIES[0]
-  );
-  const [medPackSize, setMedPackSize] = useState("Strip of 10 tablets");
-  const [medMrp, setMedMrp] = useState("");
-  const [medStockStatus, setMedStockStatus] = useState<StockStatus>("IN_STOCK");
-  const [medStockQty, setMedStockQty] = useState("20");
-  const [medRxType, setMedRxType] = useState<PrescriptionType>("OTC");
-  const [medNote, setMedNote] = useState("");
-  const [addingMed, setAddingMed] = useState(false);
-
-  const pendingRxCount = orders.filter(
-    (o) => o.status === "PENDING_RX_VERIFICATION"
-  ).length;
-
-  const handleOpenPrescription = async (order: Order) => {
-    if (!order.prescription) return;
-    const blob = await pharmacyRepository.getPrescriptionFileBlob(
-      order.prescription.id
-    );
-    if (!blob) {
-      showToast("Prescription file not found in local storage.", "error");
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (!onUnlock(pin)) {
+      setError("Incorrect pharmacist PIN. Please try again.");
       return;
     }
-    const url = URL.createObjectURL(blob);
-    setPreviewUrl(url);
-    setPreviewMime(order.prescription.mimeType);
-    setPreviewName(order.prescription.fileName);
-  };
-
-  const handleClosePreview = () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setPreviewUrl(null);
-    setPreviewMime("");
-    setPreviewName("");
-  };
-
-  const handleStatusChange = async (order: Order, nextStatus: OrderStatus) => {
-    const note = noteDrafts[order.id] ?? order.pharmacistNote ?? "";
-    try {
-      await updateOrderStatus(order.id, nextStatus, note);
-      showToast(`Order ${order.id} updated`, "success");
-    } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : "Failed to update order",
-        "error"
-      );
-    }
-  };
-
-  const handleAddMedicine = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAddingMed(true);
-    try {
-      await addMedicine({
-        name: medName.trim(),
-        salt: medSalt.trim(),
-        manufacturer: medBrand.trim(),
-        category: medCategory,
-        packSize: medPackSize.trim(),
-        mrp: Number(medMrp),
-        stockStatus: medStockStatus,
-        stockQty: Number(medStockQty) || 0,
-        prescriptionType: medRxType,
-        usageNote: medNote.trim() || undefined,
-      });
-      setMedName("");
-      setMedSalt("");
-      setMedBrand("");
-      setMedMrp("");
-      setMedNote("");
-      setShowAddForm(false);
-      showToast("Medicine added to catalog", "success");
-    } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : "Could not add medicine",
-        "error"
-      );
-    } finally {
-      setAddingMed(false);
-    }
+    setPin("");
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section className="mx-auto max-w-md animate-fade-rise rounded-3xl border border-[#e6e1d8] bg-white p-6 shadow-sm sm:p-8">
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-900/10 text-[#0f5c52]">
+        <KeyRound className="h-6 w-6" />
+      </div>
+
+      <h1 className="mt-4 font-serif text-2xl font-bold text-[#142220]">
+        Pharmacist Counter Access
+      </h1>
+      <p className="mt-1.5 text-sm text-[#52615e]">
+        Enter your counter PIN to verify prescriptions, update order statuses,
+        and manage store inventory.
+      </p>
+
+      <form onSubmit={handleSubmit} className="mt-6 space-y-4">
         <div>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-800 hover:underline"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{t.nav.medicines}</span>
-          </Link>
-          <div className="mt-1 flex items-center gap-2">
-            <ShieldCheck className="h-6 w-6 text-teal-700" aria-hidden="true" />
-            <h1 className="text-2xl font-bold text-slate-900">
-              Pharmacist Dashboard
-            </h1>
-          </div>
+          <label className="block text-xs font-semibold text-[#142220]">
+            Counter PIN
+          </label>
+          <input
+            type="password"
+            inputMode="numeric"
+            required
+            value={pin}
+            onChange={(e) => setPin(e.target.value)}
+            placeholder="Enter 4-digit PIN"
+            className="touch-target mt-1.5 w-full rounded-xl border border-[#e6e1d8] bg-[#faf8f5] px-4 py-2.5 text-center font-mono text-lg tracking-[0.3em] text-[#142220] focus:border-[#0f5c52] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0f5c52]/15"
+          />
+          <p className="mt-1.5 text-[11px] text-[#52615e]">
+            Default demo PIN: <span className="font-mono font-bold">2026</span>
+          </p>
         </div>
 
-        {/* Summary Pills */}
-        <div className="flex flex-wrap gap-2 text-xs font-semibold">
-          <span className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-amber-900">
-            Pending Rx: {pendingRxCount}
-          </span>
-          <span className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-slate-700">
-            Total Orders: {orders.length}
-          </span>
-          <span className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-slate-700">
-            Catalog: {medicines.length}
-          </span>
+        {error && (
+          <div
+            role="alert"
+            className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-medium text-red-800"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <button
+          type="submit"
+          className="touch-target flex w-full items-center justify-center gap-2 rounded-xl bg-[#0f5c52] px-5 py-3 text-sm font-bold text-white hover:bg-[#0a423b] transition-colors"
+        >
+          <ShieldCheck className="h-4 w-4" />
+          <span>Unlock Pharmacist Desk</span>
+        </button>
+      </form>
+    </section>
+  );
+}
+
+function OrderAdminRow({
+  order,
+  onViewRx,
+}: {
+  order: Order;
+  onViewRx: (order: Order) => void;
+}) {
+  const { language, updateOrderStatus } = usePharmacy();
+  const [status, setStatus] = useState<OrderStatus>(order.status);
+  const [note, setNote] = useState(order.pharmacistNote ?? "");
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    setStatus(order.status);
+    setNote(order.pharmacistNote ?? "");
+  }, [order.status, order.pharmacistNote]);
+
+  const handleSave = () => {
+    updateOrderStatus(order.id, status, note);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 1800);
+  };
+
+  return (
+    <article className="rounded-2xl border border-[#e6e1d8] bg-white p-5 space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#e6e1d8]/80 pb-3.5">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-sm font-bold text-[#142220]">
+              {order.id}
+            </span>
+            <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-semibold text-[#0f5c52]">
+              {getOrderStatusLabel(order.status, language)}
+            </span>
+            <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11px] font-semibold text-[#142220]">
+              {getPaymentMethodLabel(order.paymentMethod, language)} •{" "}
+              {getPaymentStatusLabel(order.paymentStatus, language)}
+            </span>
+          </div>
+          <p className="mt-1 text-xs text-[#52615e]">
+            <strong className="text-[#142220]">{order.customerName}</strong> •{" "}
+            <a
+              href={`tel:+91${order.customerPhone}`}
+              className="font-mono hover:text-[#0f5c52] hover:underline"
+            >
+              +91 {order.customerPhone}
+            </a>{" "}
+            •{" "}
+            {new Date(order.createdAt).toLocaleString("en-IN", {
+              dateStyle: "medium",
+              timeStyle: "short",
+            })}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          {order.prescription && (
+            <button
+              type="button"
+              onClick={() => onViewRx(order)}
+              className="touch-target inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-950 hover:bg-amber-100 transition-colors"
+            >
+              <Eye className="h-4 w-4" />
+              <span>View Rx</span>
+            </button>
+          )}
+          <div className="text-right">
+            <p className="text-[11px] font-semibold uppercase text-[#52615e]">
+              Total
+            </p>
+            <p className="text-base font-bold text-[#142220]">
+              ₹{order.totalAmount.toFixed(2)}
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+      {/* Items & Fulfillment */}
+      <div className="grid gap-3 text-xs sm:grid-cols-2">
+        <div className="rounded-xl bg-[#faf8f5] p-3 border border-[#e6e1d8]/70">
+          <p className="font-bold text-[#142220]">Medicines</p>
+          <ul className="mt-1.5 space-y-1 text-[#52615e]">
+            {order.items.map((item) => (
+              <li key={item.medicineId} className="flex justify-between gap-2">
+                <span>
+                  {item.name} × {item.quantity}{" "}
+                  {item.prescriptionType === "RX" && (
+                    <strong className="text-amber-800">(Rx)</strong>
+                  )}
+                </span>
+                <span className="font-semibold text-[#142220]">
+                  ₹{(item.mrp * item.quantity).toFixed(2)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="rounded-xl bg-[#faf8f5] p-3 border border-[#e6e1d8]/70 space-y-1 text-[#52615e]">
+          <p className="font-bold text-[#142220]">
+            {order.fulfillmentMode === "STORE_PICKUP"
+              ? "Store Counter Pickup"
+              : "Local Home Delivery"}
+          </p>
+          <p>
+            {order.fulfillmentMode === "STORE_PICKUP"
+              ? order.pickupWindow || "Counter pickup"
+              : [order.addressLine, order.landmark, order.pincode]
+                  .filter(Boolean)
+                  .join(", ")}
+          </p>
+          {order.paymentReference && (
+            <p className="font-mono text-[11px] text-[#0f5c52]">
+              Pay Ref: {order.paymentReference}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* Controls */}
+      <div className="grid gap-3 pt-1 sm:grid-cols-12 sm:items-end">
+        <div className="sm:col-span-4">
+          <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#52615e]">
+            Order Status
+          </label>
+          <select
+            value={status}
+            onChange={(e) => setStatus(e.target.value as OrderStatus)}
+            className="touch-target mt-1 w-full rounded-xl border border-[#e6e1d8] bg-[#faf8f5] px-3 py-2 text-xs font-semibold text-[#142220] focus:border-[#0f5c52] focus:bg-white focus:outline-none"
+          >
+            {ORDER_STATUSES.map((st) => (
+              <option key={st} value={st}>
+                {getOrderStatusLabel(st, language)}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="sm:col-span-6">
+          <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#52615e]">
+            Note for Customer
+          </label>
+          <input
+            type="text"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="e.g. Ready at counter, or please upload a clearer Rx photo"
+            className="touch-target mt-1 w-full rounded-xl border border-[#e6e1d8] bg-[#faf8f5] px-3 py-2 text-xs text-[#142220] focus:border-[#0f5c52] focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div className="sm:col-span-2">
+          <button
+            type="button"
+            onClick={handleSave}
+            className="touch-target flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0f5c52] px-4 py-2 text-xs font-bold text-white hover:bg-[#0a423b] transition-colors"
+          >
+            {saved ? (
+              <>
+                <CheckCircle2 className="h-4 w-4" />
+                <span>Saved</span>
+              </>
+            ) : (
+              <span>Update</span>
+            )}
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export default function AdminDashboardPage() {
+  const {
+    language,
+    isHydrated,
+    isPharmacistUnlocked,
+    unlockPharmacist,
+    lockPharmacist,
+    orders,
+    medicines,
+    addMedicine,
+    updateMedicineStock,
+    resetCatalog,
+    requests,
+    updateRequestStatus,
+    fetchPrescriptionBlob,
+  } = usePharmacy();
+
+  const [activeTab, setActiveTab] = useState<AdminTab>("orders");
+
+  // Rx Preview Modal State
+  const [rxModal, setRxModal] = useState<{
+    orderId: string;
+    fileName: string;
+    mimeType: string;
+    objectUrl: string;
+  } | null>(null);
+  const [rxError, setRxError] = useState<string | null>(null);
+
+  // Add Medicine Form State
+  const [medName, setMedName] = useState("");
+  const [medSalt, setMedSalt] = useState("");
+  const [medMaker, setMedMaker] = useState("");
+  const [medCategory, setMedCategory] =
+    useState<MedicineCategory>("Fever & Pain");
+  const [medPack, setMedPack] = useState("");
+  const [medMrp, setMedMrp] = useState("");
+  const [medQty, setMedQty] = useState("20");
+  const [medType, setMedType] = useState<PrescriptionType>("OTC");
+  const [medNote, setMedNote] = useState("");
+  const [medFeedback, setMedFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (rxModal?.objectUrl) {
+        URL.revokeObjectURL(rxModal.objectUrl);
+      }
+    };
+  }, [rxModal]);
+
+  const handleOpenRx = async (order: Order) => {
+    if (!order.prescription) return;
+    setRxError(null);
+
+    try {
+      const blob = await fetchPrescriptionBlob(order.prescription.id);
+      if (!blob) {
+        setRxError(
+          "Prescription file was not found in this browser's local storage."
+        );
+        return;
+      }
+      if (rxModal?.objectUrl) {
+        URL.revokeObjectURL(rxModal.objectUrl);
+      }
+      const objectUrl = URL.createObjectURL(blob);
+      setRxModal({
+        orderId: order.id,
+        fileName: order.prescription.fileName,
+        mimeType: order.prescription.mimeType,
+        objectUrl,
+      });
+    } catch {
+      setRxError("Could not open prescription file.");
+    }
+  };
+
+  const handleCloseRx = () => {
+    if (rxModal?.objectUrl) {
+      URL.revokeObjectURL(rxModal.objectUrl);
+    }
+    setRxModal(null);
+  };
+
+  const handleAddMedicine = (e: React.FormEvent) => {
+    e.preventDefault();
+    setMedFeedback(null);
+    try {
+      const qty = parseInt(medQty, 10) || 0;
+      const stockStatus: StockStatus =
+        qty === 0 ? "ON_REQUEST" : qty <= 5 ? "LOW_STOCK" : "IN_STOCK";
+
+      addMedicine({
+        name: medName,
+        salt: medSalt,
+        manufacturer: medMaker,
+        category: medCategory,
+        packSize: medPack,
+        mrp: parseFloat(medMrp),
+        stockQty: qty,
+        stockStatus,
+        prescriptionType: medType,
+        usageNote: medNote || undefined,
+      });
+
+      setMedName("");
+      setMedSalt("");
+      setMedMaker("");
+      setMedPack("");
+      setMedMrp("");
+      setMedQty("20");
+      setMedNote("");
+      setMedFeedback("Medicine added to store catalog.");
+    } catch (err) {
+      setMedFeedback(
+        err instanceof Error ? err.message : "Could not add medicine."
+      );
+    }
+  };
+
+  const stats = useMemo(() => {
+    const pendingRx = orders.filter(
+      (o) =>
+        o.status === "PENDING_RX_VERIFICATION" ||
+        o.status === "CLARIFICATION_NEEDED"
+    ).length;
+    const paidRevenue = orders
+      .filter((o) => o.paymentStatus === "PAID")
+      .reduce((sum, o) => sum + o.totalAmount, 0);
+    const openRequests = requests.filter((r) => r.status === "OPEN").length;
+
+    return {
+      totalOrders: orders.length,
+      pendingRx,
+      paidRevenue,
+      openRequests,
+    };
+  }, [orders, requests]);
+
+  if (!isHydrated) {
+    return (
+      <div className="h-72 animate-pulse rounded-3xl border border-[#e6e1d8] bg-white p-6" />
+    );
+  }
+
+  if (!isPharmacistUnlocked) {
+    return <PharmacistLockScreen onUnlock={unlockPharmacist} />;
+  }
+
+  return (
+    <div className="space-y-6 animate-fade-rise">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#0f5c52]">
+            New Mishra Medical Store
+          </p>
+          <h1 className="font-serif text-3xl font-bold text-[#142220]">
+            Pharmacist Counter Desk
+          </h1>
+        </div>
+
         <button
           type="button"
-          onClick={() => setActiveTab("ORDERS")}
-          className={`touch-target inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold ${
-            activeTab === "ORDERS"
-              ? "bg-teal-700 text-white"
-              : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+          onClick={lockPharmacist}
+          className="touch-target inline-flex items-center gap-2 rounded-xl border border-[#e6e1d8] bg-white px-4 py-2 text-xs font-bold text-[#142220] hover:bg-stone-100 transition-colors"
+        >
+          <Lock className="h-4 w-4 text-[#0f5c52]" />
+          <span>Lock Counter</span>
+        </button>
+      </div>
+
+      {/* KPI Cards */}
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-2xl border border-[#e6e1d8] bg-white p-4">
+          <p className="text-xs font-semibold text-[#52615e]">Total Orders</p>
+          <p className="mt-1 font-serif text-2xl font-bold text-[#142220]">
+            {stats.totalOrders}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
+          <p className="text-xs font-semibold text-amber-900">
+            Pending Rx Checks
+          </p>
+          <p className="mt-1 font-serif text-2xl font-bold text-amber-950">
+            {stats.pendingRx}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4">
+          <p className="flex items-center gap-1 text-xs font-semibold text-[#0f5c52]">
+            <IndianRupee className="h-3.5 w-3.5" />
+            Verified Paid Total
+          </p>
+          <p className="mt-1 font-serif text-2xl font-bold text-[#142220]">
+            ₹{stats.paidRevenue.toFixed(2)}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-[#e6e1d8] bg-white p-4">
+          <p className="text-xs font-semibold text-[#52615e]">
+            Open Rare Requests
+          </p>
+          <p className="mt-1 font-serif text-2xl font-bold text-[#142220]">
+            {stats.openRequests}
+          </p>
+        </div>
+      </section>
+
+      {/* Tabs */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-[#e6e1d8] pb-3">
+        <button
+          type="button"
+          onClick={() => setActiveTab("orders")}
+          className={`touch-target inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all ${
+            activeTab === "orders"
+              ? "bg-[#0f5c52] text-white shadow-xs"
+              : "bg-white text-[#52615e] border border-[#e6e1d8] hover:text-[#142220]"
           }`}
         >
-          <ClipboardList className="h-4 w-4" aria-hidden="true" />
-          <span>Orders ({orders.length})</span>
+          <FileText className="h-4 w-4" />
+          <span>Orders &amp; Rx ({orders.length})</span>
         </button>
 
         <button
           type="button"
-          onClick={() => setActiveTab("INVENTORY")}
-          className={`touch-target inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold ${
-            activeTab === "INVENTORY"
-              ? "bg-teal-700 text-white"
-              : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+          onClick={() => setActiveTab("inventory")}
+          className={`touch-target inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all ${
+            activeTab === "inventory"
+              ? "bg-[#0f5c52] text-white shadow-xs"
+              : "bg-white text-[#52615e] border border-[#e6e1d8] hover:text-[#142220]"
           }`}
         >
-          <Package className="h-4 w-4" aria-hidden="true" />
+          <Package className="h-4 w-4" />
           <span>Inventory ({medicines.length})</span>
         </button>
 
         <button
           type="button"
-          onClick={() => setActiveTab("REQUESTS")}
-          className={`touch-target inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold ${
-            activeTab === "REQUESTS"
-              ? "bg-teal-700 text-white"
-              : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+          onClick={() => setActiveTab("requests")}
+          className={`touch-target inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all ${
+            activeTab === "requests"
+              ? "bg-[#0f5c52] text-white shadow-xs"
+              : "bg-white text-[#52615e] border border-[#e6e1d8] hover:text-[#142220]"
           }`}
         >
-          <MessageSquare className="h-4 w-4" aria-hidden="true" />
-          <span>Requests ({requests.length})</span>
+          <ClipboardList className="h-4 w-4" />
+          <span>Rare Requests ({requests.length})</span>
         </button>
       </div>
 
-      {/* ---------------- TAB 1: ORDERS ---------------- */}
-      {activeTab === "ORDERS" && (
+      {rxError && (
+        <div
+          role="alert"
+          className="flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-800"
+        >
+          <span>{rxError}</span>
+          <button type="button" onClick={() => setRxError(null)}>
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {/* TAB 1: ORDERS */}
+      {activeTab === "orders" && (
         <div className="space-y-4">
           {orders.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-600">
-              No orders placed yet. Place an order from the storefront to verify
-              it here.
+            <div className="rounded-3xl border border-dashed border-[#d8d1c5] bg-white p-10 text-center text-sm text-[#52615e]">
+              No customer orders placed yet.
             </div>
           ) : (
             orders.map((order) => (
-              <article
+              <OrderAdminRow
                 key={order.id}
-                className="rounded-xl border border-slate-200 bg-white p-5"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-base font-bold text-slate-900">
-                        {order.id}
-                      </span>
-                      <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-800">
-                        {getOrderStatusLabel(order.status, lang)}
-                      </span>
-                      {order.requiresPrescription && (
-                        <span className="rounded bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-800">
-                          Rx Order
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-1 text-xs text-slate-600">
-                      <span className="font-semibold text-slate-800">
-                        {order.customerName}
-                      </span>{" "}
-                      •{" "}
-                      <a
-                        href={`tel:${order.customerPhone}`}
-                        className="text-teal-800 hover:underline"
-                      >
-                        {order.customerPhone}
-                      </a>{" "}
-                      •{" "}
-                      {order.fulfillmentMode === "STORE_PICKUP"
-                        ? `Pickup (${order.pickupWindow})`
-                        : `Delivery (${order.addressLine}, ${order.landmark}, ${order.pincode})`}
-                    </p>
-                  </div>
-
-                  <div className="text-right">
-                    <span className="text-lg font-bold text-teal-800">
-                      ₹{order.totalAmount.toFixed(2)}
-                    </span>
-                    <p className="text-[11px] text-slate-500">
-                      {new Date(order.createdAt).toLocaleString("en-IN", {
-                        dateStyle: "short",
-                        timeStyle: "short",
-                      })}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Items */}
-                <ul className="mt-3 space-y-1 text-xs text-slate-700">
-                  {order.items.map((item) => (
-                    <li
-                      key={`${order.id}-${item.medicineId}`}
-                      className="flex justify-between"
-                    >
-                      <span>
-                        {item.name} × {item.quantity}{" "}
-                        <span className="font-semibold text-slate-500">
-                          ({item.prescriptionType})
-                        </span>
-                      </span>
-                      <span className="font-semibold">
-                        ₹{(item.mrp * item.quantity).toFixed(2)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-
-                {/* Prescription View + Status Controls */}
-                <div className="mt-4 grid gap-3 border-t border-slate-100 pt-4 md:grid-cols-12 md:items-end">
-                  <div className="md:col-span-5">
-                    <label
-                      htmlFor={`note-${order.id}`}
-                      className="block text-xs font-semibold text-slate-700"
-                    >
-                      Pharmacist Note (Visible to customer)
-                    </label>
-                    <input
-                      id={`note-${order.id}`}
-                      type="text"
-                      value={noteDrafts[order.id] ?? order.pharmacistNote ?? ""}
-                      onChange={(e) =>
-                        setNoteDrafts((prev) => ({
-                          ...prev,
-                          [order.id]: e.target.value,
-                        }))
-                      }
-                      placeholder="e.g. Please upload clearer photo of doctor's signature"
-                      className="touch-target mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-teal-700"
-                    />
-                  </div>
-
-                  <div className="md:col-span-4">
-                    <label
-                      htmlFor={`status-${order.id}`}
-                      className="block text-xs font-semibold text-slate-700"
-                    >
-                      Update Status
-                    </label>
-                    <select
-                      id={`status-${order.id}`}
-                      value={order.status}
-                      onChange={(e) =>
-                        handleStatusChange(order, e.target.value as OrderStatus)
-                      }
-                      className="touch-target mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:border-teal-700"
-                    >
-                      {ORDER_STATUSES.map((st) => (
-                        <option key={st} value={st}>
-                          {getOrderStatusLabel(st, lang)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="flex justify-end md:col-span-3">
-                    {order.prescription ? (
-                      <button
-                        type="button"
-                        onClick={() => handleOpenPrescription(order)}
-                        className="touch-target inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-teal-700 bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-900 hover:bg-teal-100"
-                      >
-                        <Eye className="h-4 w-4" aria-hidden="true" />
-                        <span>View Rx</span>
-                      </button>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-xs text-slate-400">
-                        <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                        No Rx attached
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </article>
+                order={order}
+                onViewRx={handleOpenRx}
+              />
             ))
           )}
         </div>
       )}
 
-      {/* ---------------- TAB 2: INVENTORY ---------------- */}
-      {activeTab === "INVENTORY" && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => setShowAddForm((prev) => !prev)}
-              className="touch-target inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>{showAddForm ? "Close Form" : "Add New Medicine"}</span>
-            </button>
+      {/* TAB 2: INVENTORY */}
+      {activeTab === "inventory" && (
+        <div className="space-y-6">
+          <form
+            onSubmit={handleAddMedicine}
+            className="rounded-3xl border border-[#e6e1d8] bg-white p-5 sm:p-6 space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-serif text-lg font-bold text-[#142220]">
+                Add New Medicine to Shelf
+              </h2>
+              <button
+                type="button"
+                onClick={resetCatalog}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#e6e1d8] px-3 py-1.5 text-xs font-semibold text-[#52615e] hover:bg-stone-100 hover:text-[#142220]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Reset Default Catalog</span>
+              </button>
+            </div>
 
-            <button
-              type="button"
-              onClick={async () => {
-                await resetCatalog();
-                showToast("Catalog reset to default 22 medicines", "info");
-              }}
-              className="touch-target inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Reset Default Catalog</span>
-            </button>
-          </div>
-
-          {showAddForm && (
-            <form
-              onSubmit={handleAddMedicine}
-              className="grid gap-3 rounded-xl border border-teal-200 bg-white p-5 sm:grid-cols-2 lg:grid-cols-3"
-            >
+            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
               <input
                 type="text"
                 required
-                placeholder="Medicine Name *"
                 value={medName}
                 onChange={(e) => setMedName(e.target.value)}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                placeholder="Medicine Name *"
+                className="touch-target rounded-xl border border-[#e6e1d8] bg-[#faf8f5] px-3.5 py-2 text-sm text-[#142220]"
               />
               <input
                 type="text"
                 required
-                placeholder="Active Salt *"
                 value={medSalt}
                 onChange={(e) => setMedSalt(e.target.value)}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                placeholder="Active Salt / Composition *"
+                className="touch-target rounded-xl border border-[#e6e1d8] bg-[#faf8f5] px-3.5 py-2 text-sm text-[#142220]"
               />
               <input
                 type="text"
                 required
-                placeholder="Manufacturer / Brand *"
-                value={medBrand}
-                onChange={(e) => setMedBrand(e.target.value)}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                value={medMaker}
+                onChange={(e) => setMedMaker(e.target.value)}
+                placeholder="Manufacturer *"
+                className="touch-target rounded-xl border border-[#e6e1d8] bg-[#faf8f5] px-3.5 py-2 text-sm text-[#142220]"
               />
               <select
                 value={medCategory}
                 onChange={(e) =>
                   setMedCategory(e.target.value as MedicineCategory)
                 }
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                className="touch-target rounded-xl border border-[#e6e1d8] bg-[#faf8f5] px-3.5 py-2 text-sm text-[#142220]"
               >
                 {VALID_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -453,131 +634,122 @@ export default function AdminPage() {
               <input
                 type="text"
                 required
-                placeholder="Pack Size (e.g. Strip of 10)"
-                value={medPackSize}
-                onChange={(e) => setMedPackSize(e.target.value)}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                value={medPack}
+                onChange={(e) => setMedPack(e.target.value)}
+                placeholder="Pack Size (e.g. Strip of 10) *"
+                className="touch-target rounded-xl border border-[#e6e1d8] bg-[#faf8f5] px-3.5 py-2 text-sm text-[#142220]"
               />
-              <input
-                type="number"
-                step="0.01"
-                min="1"
-                required
-                placeholder="MRP (₹) *"
-                value={medMrp}
-                onChange={(e) => setMedMrp(e.target.value)}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              />
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="number"
+                  step="0.01"
+                  required
+                  value={medMrp}
+                  onChange={(e) => setMedMrp(e.target.value)}
+                  placeholder="MRP (₹) *"
+                  className="touch-target rounded-xl border border-[#e6e1d8] bg-[#faf8f5] px-3 py-2 text-sm text-[#142220]"
+                />
+                <input
+                  type="number"
+                  required
+                  value={medQty}
+                  onChange={(e) => setMedQty(e.target.value)}
+                  placeholder="Qty *"
+                  className="touch-target rounded-xl border border-[#e6e1d8] bg-[#faf8f5] px-3 py-2 text-sm text-[#142220]"
+                />
+              </div>
               <select
-                value={medRxType}
-                onChange={(e) =>
-                  setMedRxType(e.target.value as PrescriptionType)
-                }
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                value={medType}
+                onChange={(e) => setMedType(e.target.value as PrescriptionType)}
+                className="touch-target rounded-xl border border-[#e6e1d8] bg-[#faf8f5] px-3.5 py-2 text-sm text-[#142220]"
               >
-                <option value="OTC">OTC (No Rx)</option>
-                <option value="RX">Rx Required</option>
+                <option value="OTC">OTC (No Prescription)</option>
+                <option value="RX">Rx (Prescription Required)</option>
               </select>
-              <select
-                value={medStockStatus}
-                onChange={(e) =>
-                  setMedStockStatus(e.target.value as StockStatus)
-                }
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-              >
-                {STOCK_STATUSES.map((st) => (
-                  <option key={st} value={st}>
-                    {getStockLabel(st, lang)}
-                  </option>
-                ))}
-              </select>
-              <input
-                type="number"
-                min="0"
-                placeholder="Stock Qty"
-                value={medStockQty}
-                onChange={(e) => setMedStockQty(e.target.value)}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              />
               <input
                 type="text"
-                placeholder="Short usage note (Optional)"
                 value={medNote}
                 onChange={(e) => setMedNote(e.target.value)}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-sm sm:col-span-2"
+                placeholder="Short usage note (optional)"
+                className="touch-target rounded-xl border border-[#e6e1d8] bg-[#faf8f5] px-3.5 py-2 text-sm text-[#142220] sm:col-span-2"
               />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {medFeedback ? (
+                <p className="text-xs font-semibold text-[#0f5c52]">
+                  {medFeedback}
+                </p>
+              ) : (
+                <span />
+              )}
               <button
                 type="submit"
-                disabled={addingMed}
-                className="touch-target rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
+                className="touch-target inline-flex items-center gap-1.5 rounded-xl bg-[#0f5c52] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#0a423b] transition-colors"
               >
-                {addingMed ? "Saving..." : "Save Medicine"}
+                <Plus className="h-4 w-4" />
+                <span>Add Medicine</span>
               </button>
-            </form>
-          )}
+            </div>
+          </form>
 
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-            <table className="w-full text-left text-xs sm:text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-slate-700">
+          <div className="overflow-x-auto rounded-3xl border border-[#e6e1d8] bg-white">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-[#e6e1d8] bg-[#faf8f5] text-[11px] uppercase tracking-wider text-[#52615e]">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Medicine</th>
-                  <th className="px-4 py-3 font-semibold">Type</th>
-                  <th className="px-4 py-3 font-semibold">MRP</th>
-                  <th className="px-4 py-3 font-semibold">Stock Status</th>
-                  <th className="px-4 py-3 text-right font-semibold">Action</th>
+                  <th className="px-4 py-3">Medicine</th>
+                  <th className="px-4 py-3">Type</th>
+                  <th className="px-4 py-3">MRP</th>
+                  <th className="px-4 py-3">Qty</th>
+                  <th className="px-4 py-3">Stock Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#e6e1d8]/70">
                 {medicines.map((med) => (
-                  <tr key={med.id} className="hover:bg-slate-50/60">
+                  <tr key={med.id} className="hover:bg-[#faf8f5]/60">
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-slate-900">{med.name}</p>
-                      <p className="text-xs text-slate-500">{med.salt}</p>
+                      <p className="font-bold text-[#142220]">{med.name}</p>
+                      <p className="text-[11px] text-[#52615e]">{med.salt}</p>
                     </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`rounded px-2 py-0.5 text-xs font-semibold ${
-                          med.prescriptionType === "RX"
-                            ? "bg-rose-50 text-rose-800"
-                            : "bg-teal-50 text-teal-800"
-                        }`}
-                      >
-                        {med.prescriptionType}
-                      </span>
+                    <td className="px-4 py-3 font-semibold">
+                      {med.prescriptionType}
                     </td>
-                    <td className="px-4 py-3 font-semibold text-slate-900">
+                    <td className="px-4 py-3 font-bold text-[#142220]">
                       ₹{med.mrp.toFixed(2)}
+                    </td>
+                    <td className="px-4 py-3">
+                      <input
+                        type="number"
+                        min={0}
+                        value={med.stockQty}
+                        onChange={(e) =>
+                          updateMedicineStock(
+                            med.id,
+                            parseInt(e.target.value, 10) || 0,
+                            med.stockStatus
+                          )
+                        }
+                        className="w-20 rounded-lg border border-[#e6e1d8] bg-[#faf8f5] px-2 py-1 text-xs font-semibold text-[#142220]"
+                      />
                     </td>
                     <td className="px-4 py-3">
                       <select
                         value={med.stockStatus}
-                        onChange={async (e) => {
-                          await updateMedicine(med.id, {
-                            stockStatus: e.target.value as StockStatus,
-                          });
-                          showToast(`Updated ${med.name}`, "success");
-                        }}
-                        className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-800"
+                        onChange={(e) =>
+                          updateMedicineStock(
+                            med.id,
+                            med.stockQty,
+                            e.target.value as StockStatus
+                          )
+                        }
+                        className="rounded-lg border border-[#e6e1d8] bg-[#faf8f5] px-2.5 py-1 text-xs font-semibold text-[#142220]"
                       >
                         {STOCK_STATUSES.map((st) => (
                           <option key={st} value={st}>
-                            {getStockLabel(st, lang)}
+                            {getStockLabel(st, language)}
                           </option>
                         ))}
                       </select>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await deleteMedicine(med.id);
-                          showToast(`Deleted ${med.name}`, "info");
-                        }}
-                        aria-label={`Delete ${med.name}`}
-                        className="rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-700"
-                      >
-                        <Trash2 className="h-4 w-4" aria-hidden="true" />
-                      </button>
                     </td>
                   </tr>
                 ))}
@@ -587,93 +759,109 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* ---------------- TAB 3: AVAILABILITY REQUESTS ---------------- */}
-      {activeTab === "REQUESTS" && (
+      {/* TAB 3: RARE REQUESTS */}
+      {activeTab === "requests" && (
         <div className="space-y-3">
           {requests.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-600">
-              No medicine availability requests yet.
+            <div className="rounded-3xl border border-dashed border-[#d8d1c5] bg-white p-10 text-center text-sm text-[#52615e]">
+              No rare medicine requests yet.
             </div>
           ) : (
-            requests.map((req) => (
+            requests.map((req: AvailabilityRequest) => (
               <article
                 key={req.id}
-                className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4"
+                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#e6e1d8] bg-white p-5"
               >
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-base font-bold text-slate-900">
-                      {req.medicineName}
-                    </h2>
-                    <span className="rounded bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-900">
-                      {req.status}
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs font-bold text-[#0f5c52]">
+                      {req.id}
                     </span>
+                    <span className="text-sm font-bold text-[#142220]">
+                      {req.medicineName}
+                    </span>
+                    {req.saltOrStrength && (
+                      <span className="text-xs text-[#52615e]">
+                        ({req.saltOrStrength})
+                      </span>
+                    )}
                   </div>
-                  {req.saltOrStrength && (
-                    <p className="mt-0.5 text-xs text-slate-600">
-                      Salt: {req.saltOrStrength}
-                    </p>
-                  )}
-                  <p className="mt-1 text-xs text-slate-600">
-                    Customer:{" "}
-                    <span className="font-semibold text-slate-800">
-                      {req.customerName}
-                    </span>{" "}
-                    ({req.customerPhone})
-                    {req.visitorCity ? ` • City: ${req.visitorCity}` : ""}
+                  <p className="text-xs text-[#52615e]">
+                    {req.customerName} •{" "}
+                    <a
+                      href={`tel:+91${req.customerPhone}`}
+                      className="inline-flex items-center gap-1 font-mono font-semibold text-[#0f5c52] hover:underline"
+                    >
+                      <Phone className="h-3 w-3" />
+                      +91 {req.customerPhone}
+                    </a>
+                    {req.visitorCity ? ` • ${req.visitorCity}` : ""}
                   </p>
                   {req.notes && (
-                    <p className="mt-1 text-xs text-slate-500">
-                      Note: {req.notes}
-                    </p>
+                    <p className="text-xs text-[#52615e]">Note: {req.notes}</p>
                   )}
                 </div>
 
-                <a
-                  href={`tel:${req.customerPhone}`}
-                  className="touch-target inline-flex items-center gap-1.5 rounded-lg border border-teal-700 bg-teal-50 px-3 py-2 text-xs font-semibold text-teal-900 hover:bg-teal-100"
+                <select
+                  value={req.status}
+                  onChange={(e) =>
+                    updateRequestStatus(
+                      req.id,
+                      e.target.value as AvailabilityRequest["status"]
+                    )
+                  }
+                  className="touch-target rounded-xl border border-[#e6e1d8] bg-[#faf8f5] px-3 py-2 text-xs font-bold text-[#142220]"
                 >
-                  <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Call Customer</span>
-                </a>
+                  <option value="OPEN">Open</option>
+                  <option value="CONTACTED">Contacted Customer</option>
+                  <option value="FULFILLED">Fulfilled</option>
+                </select>
               </article>
             ))
           )}
         </div>
       )}
 
-      {/* Prescription Preview Modal */}
-      {previewUrl && (
+      {/* Rx Preview Modal */}
+      {rxModal && (
         <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4"
+          aria-label="Prescription Viewer"
         >
-          <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-              <p className="truncate text-sm font-bold text-slate-900">
-                {previewName}
-              </p>
+          <div className="w-full max-w-2xl overflow-hidden rounded-3xl bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-[#e6e1d8] px-5 py-3.5">
+              <div>
+                <p className="font-mono text-xs font-bold text-[#0f5c52]">
+                  {rxModal.orderId}
+                </p>
+                <p className="text-sm font-bold text-[#142220] truncate">
+                  {rxModal.fileName}
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={handleClosePreview}
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+                onClick={handleCloseRx}
+                aria-label="Close modal"
+                className="rounded-xl border border-[#e6e1d8] p-2 text-[#142220] hover:bg-stone-100"
               >
-                <X className="h-5 w-5" aria-hidden="true" />
+                <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="flex-1 overflow-auto bg-slate-100 p-4">
-              {previewMime === "application/pdf" ? (
+
+            <div className="max-h-[75vh] overflow-auto bg-[#faf8f5] p-4 flex items-center justify-center">
+              {rxModal.mimeType === "application/pdf" ? (
                 <iframe
-                  src={previewUrl}
+                  src={rxModal.objectUrl}
                   title="Prescription PDF"
-                  className="h-[70vh] w-full rounded border border-slate-200 bg-white"
+                  className="h-[65vh] w-full rounded-xl border border-[#e6e1d8] bg-white"
                 />
               ) : (
                 <img
-                  src={previewUrl}
+                  src={rxModal.objectUrl}
                   alt="Uploaded prescription"
-                  className="mx-auto max-h-[70vh] rounded border border-slate-200 bg-white object-contain"
+                  className="max-h-[68vh] rounded-xl border border-[#e6e1d8] object-contain"
                 />
               )}
             </div>

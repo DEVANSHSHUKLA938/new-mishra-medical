@@ -2,162 +2,104 @@
 
 import React from "react";
 import Link from "next/link";
-import { AlertCircle, Clock, MapPin, Phone, ShieldCheck } from "lucide-react";
-import { STORE_CONFIG } from "@/config/store";
+import { MapPin, Phone, ShieldAlert } from "lucide-react";
 import { usePharmacy } from "@/context/PharmacyContext";
 
 export function Footer() {
-  const { lang, t } = usePharmacy();
-
-  const address =
-    lang === "hi"
-      ? STORE_CONFIG.addressHi
-      : lang === "hinglish"
-      ? STORE_CONFIG.addressHinglish
-      : STORE_CONFIG.addressEn;
-
-  const timings =
-    lang === "hi"
-      ? STORE_CONFIG.timingsHi
-      : lang === "hinglish"
-      ? STORE_CONFIG.timingsHinglish
-      : STORE_CONFIG.timingsEn;
-
-  const disclaimer =
-    lang === "hi"
-      ? STORE_CONFIG.disclaimerHi
-      : lang === "hinglish"
-      ? STORE_CONFIG.disclaimerHinglish
-      : STORE_CONFIG.disclaimerEn;
+  const { dict } = usePharmacy();
 
   return (
-    <footer className="mt-12 border-t border-slate-200 bg-white">
-      {/* Medical & Regulatory Disclaimer Banner */}
-      <div className="border-b border-amber-200 bg-amber-50">
-        <div className="mx-auto flex max-w-6xl items-start gap-3 px-4 py-4">
-          <AlertCircle
-            className="mt-0.5 h-5 w-5 shrink-0 text-amber-800"
-            aria-hidden="true"
-          />
-          <div className="text-xs leading-relaxed text-amber-950 sm:text-sm">
-            <p className="font-semibold">{t.footer.disclaimerTitle}</p>
-            <p className="mt-1">{disclaimer}</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Store Details & Links */}
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 md:grid-cols-3">
-        <div>
-          <h2 className="text-base font-bold text-slate-900">
-            {STORE_CONFIG.name}
-          </h2>
-          <ul className="mt-3 space-y-2 text-sm text-slate-600">
-            <li className="flex items-start gap-2">
-              <MapPin
-                className="mt-0.5 h-4 w-4 shrink-0 text-teal-700"
-                aria-hidden="true"
-              />
-              <span>{address}</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <Clock
-                className="h-4 w-4 shrink-0 text-teal-700"
-                aria-hidden="true"
-              />
-              <span>{timings}</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <Phone
-                className="h-4 w-4 shrink-0 text-teal-700"
-                aria-hidden="true"
-              />
-              <a
-                href={`tel:${STORE_CONFIG.phoneDisplay.replace(/\s+/g, "")}`}
-                className="font-medium text-slate-800 hover:underline"
-              >
-                {STORE_CONFIG.phoneDisplay}
-              </a>
-            </li>
-          </ul>
-        </div>
-
-        <div>
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-900">
-            {t.footer.quickLinks}
-          </h2>
-          <ul className="mt-3 space-y-2 text-sm text-slate-600">
-            <li>
-              <Link href="/" className="hover:text-teal-700 hover:underline">
-                {t.nav.medicines}
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/request-medicine"
-                className="hover:text-teal-700 hover:underline"
-              >
-                {t.nav.requestMedicine}
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/track-order"
-                className="hover:text-teal-700 hover:underline"
-              >
-                {t.nav.trackOrder}
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/cart"
-                className="hover:text-teal-700 hover:underline"
-              >
-                {t.nav.cart}
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/admin"
-                className="hover:text-teal-700 hover:underline"
-              >
-                {t.nav.admin}
-              </Link>
-            </li>
-          </ul>
-        </div>
-
-        <div>
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-900">
-            Compliance
-          </h2>
-          <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
-            <div className="flex items-center gap-1.5 font-semibold text-teal-800">
-              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-              <span>Licensed Retail Pharmacy</span>
+    <footer className="mt-14 border-t border-[#e6e1d8] bg-white">
+      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+        <div className="grid gap-8 md:grid-cols-3">
+          {/* Brand & Disclaimer */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0f5c52] text-white">
+                <span className="font-serif text-base font-bold">NM</span>
+              </div>
+              <div>
+                <p className="font-serif text-base font-bold text-[#142220]">
+                  {dict.store.name}
+                </p>
+                <p className="text-xs text-[#52615e]">{dict.store.tagline}</p>
+              </div>
             </div>
-            <p className="mt-2">
-              <span className="font-medium text-slate-900">
-                {t.footer.licenseLabel}:
-              </span>{" "}
-              {STORE_CONFIG.drugLicenseNo}
-            </p>
-            <p className="mt-1">
-              <span className="font-medium text-slate-900">
-                {t.footer.pharmacistLabel}:
-              </span>{" "}
-              {STORE_CONFIG.pharmacistName}
-            </p>
-            <p className="mt-2 text-slate-500">
-              Serviceable Local Pincodes:{" "}
-              {STORE_CONFIG.serviceablePincodes.join(", ")}
+            <p className="text-xs leading-relaxed text-[#52615e]">
+              {dict.footer.licenseNote}
             </p>
           </div>
-        </div>
-      </div>
 
-      <div className="border-t border-slate-100 bg-slate-50 px-4 py-3 text-center text-xs text-slate-500">
-        © {new Date().getFullYear()} {STORE_CONFIG.name}. All rights reserved.
+          {/* Quick Links */}
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#142220]">
+              {dict.footer.quickLinks}
+            </h3>
+            <ul className="mt-3 space-y-2 text-sm text-[#52615e]">
+              <li>
+                <Link href="/" className="hover:text-[#0f5c52] transition-colors">
+                  {dict.nav.medicines}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/request-medicine"
+                  className="hover:text-[#0f5c52] transition-colors"
+                >
+                  {dict.nav.requestMedicine}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/track-order"
+                  className="hover:text-[#0f5c52] transition-colors"
+                >
+                  {dict.nav.trackOrder}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/admin"
+                  className="hover:text-[#0f5c52] transition-colors"
+                >
+                  {dict.nav.admin}
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Store Counter Info */}
+          <div className="space-y-2.5">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#142220]">
+              {dict.footer.storeInfo}
+            </h3>
+            <p className="flex items-start gap-2 text-sm text-[#52615e]">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#0f5c52]" />
+              <span>Main Market Road, Near Hospital Chowk, Uttar Pradesh</span>
+            </p>
+            <p className="flex items-center gap-2 text-sm text-[#52615e]">
+              <Phone className="h-4 w-4 shrink-0 text-[#0f5c52]" />
+              <a
+                href="tel:+919839042155"
+                className="font-medium text-[#142220] hover:text-[#0f5c52]"
+              >
+                +91 98390 42155
+              </a>
+            </p>
+            <p className="text-xs text-[#52615e]">{dict.store.openHours}</p>
+          </div>
+        </div>
+
+        {/* Clinical safety banner */}
+        <div className="mt-8 flex items-start gap-2.5 rounded-xl border border-amber-200/80 bg-amber-50/70 px-4 py-3 text-xs text-amber-950">
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+          <p className="leading-relaxed">{dict.store.disclaimer}</p>
+        </div>
+
+        <div className="mt-6 flex flex-col items-center justify-between gap-2 border-t border-[#e6e1d8] pt-5 text-xs text-[#52615e] sm:flex-row">
+          <p>© {new Date().getFullYear()} {dict.footer.rights}</p>
+          <p>Batch-verified dispensing • Local Counter & Delivery</p>
+        </div>
       </div>
     </footer>
   );

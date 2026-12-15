@@ -1,6 +1,19 @@
-import { Language, OrderStatus, StockStatus } from "@/types/pharmacy";
+import {
+  Language,
+  OrderStatus,
+  PaymentMethod,
+  PaymentStatus,
+  StockStatus,
+} from "@/types/pharmacy";
 
 export interface Dictionary {
+  store: {
+    name: string;
+    tagline: string;
+    openHours: string;
+    pharmacistBadge: string;
+    disclaimer: string;
+  };
   nav: {
     medicines: string;
     requestMedicine: string;
@@ -9,241 +22,212 @@ export interface Dictionary {
     cart: string;
   };
   hero: {
-    badge: string;
+    eyebrow: string;
     title: string;
     subtitle: string;
-    visitorNoteTitle: string;
-    visitorNoteBody: string;
-    requestCta: string;
-    trackCta: string;
+    ctaRequest: string;
+    ctaTrack: string;
+    visitorTitle: string;
+    visitorText: string;
   };
-  filters: {
+  catalog: {
     searchPlaceholder: string;
     allCategories: string;
     allTypes: string;
-    rxOnly: string;
     otcOnly: string;
+    rxOnly: string;
     clearFilters: string;
-    showingCount: string;
-  };
-  card: {
-    rxBadge: string;
-    otcBadge: string;
+    resultsCount: string;
+    emptyTitle: string;
+    emptySubtitle: string;
+    addToCart: string;
+    inCart: string;
+    requestInstead: string;
     saltLabel: string;
     brandLabel: string;
     packLabel: string;
-    addToCart: string;
-    added: string;
-    requestAvailability: string;
-    outOfStockNote: string;
+    otcBadge: string;
+    rxBadge: string;
   };
   cart: {
     title: string;
+    subtitle: string;
     emptyTitle: string;
-    emptyBody: string;
-    browseCatalog: string;
-    rxRequiredBannerTitle: string;
-    rxRequiredBannerBody: string;
-    otcOnlyBannerTitle: string;
-    otcOnlyBannerBody: string;
-    fulfillmentTitle: string;
-    storePickup: string;
-    storePickupDesc: string;
-    localDelivery: string;
-    localDeliveryDesc: string;
-    customerDetails: string;
-    fullName: string;
-    phone: string;
-    pickupWindow: string;
-    address: string;
-    landmark: string;
-    pincode: string;
-    deliveryNotes: string;
-    orderSummary: string;
-    totalPayable: string;
-    payAtStoreOrDelivery: string;
-    placeOrder: string;
-    placingOrder: string;
-    orderSuccessTitle: string;
-    orderSuccessBody: string;
-    trackThisOrder: string;
+    emptySubtitle: string;
+    browseBtn: string;
+    rxNoticeTitle: string;
+    rxNoticeText: string;
+    customerSection: string;
+    nameLabel: string;
+    phoneLabel: string;
+    fulfillmentSection: string;
+    pickupOption: string;
+    deliveryOption: string;
+    pickupSlotLabel: string;
+    addressLabel: string;
+    landmarkLabel: string;
+    pincodeLabel: string;
+    paymentSection: string;
+    subtotalLabel: string;
+    deliveryFeeLabel: string;
+    freeLabel: string;
+    totalLabel: string;
+    placeOrderBtn: string;
+    payAndOrderBtn: string;
+    processingBtn: string;
   };
-  prescription: {
+  request: {
     title: string;
     subtitle: string;
-    chooseFile: string;
-    replaceFile: string;
-    removeFile: string;
-    helper: string;
-    pdfPreviewLabel: string;
-    requiredWarning: string;
+    medicineLabel: string;
+    saltLabel: string;
+    nameLabel: string;
+    phoneLabel: string;
+    cityLabel: string;
+    notesLabel: string;
+    submitBtn: string;
+    whatsappBtn: string;
+    successTitle: string;
+    successText: string;
   };
   track: {
     title: string;
     subtitle: string;
     searchPlaceholder: string;
     searchBtn: string;
-    noOrdersFound: string;
-    recentOrders: string;
+    noOrdersTitle: string;
+    noOrdersText: string;
     pharmacistNoteLabel: string;
     reuploadTitle: string;
     reuploadBtn: string;
-    reuploadSuccess: string;
-  };
-  request: {
-    title: string;
-    subtitle: string;
-    medicineName: string;
-    saltOrStrength: string;
-    yourName: string;
-    yourPhone: string;
-    visitorCity: string;
-    notes: string;
-    submitBtn: string;
-    whatsappBtn: string;
-    successTitle: string;
-    successBody: string;
-  };
-  admin: {
-    title: string;
-    subtitle: string;
-    tabOrders: string;
-    tabInventory: string;
-    tabRequests: string;
   };
   footer: {
-    disclaimerTitle: string;
-    licenseLabel: string;
-    pharmacistLabel: string;
     quickLinks: string;
+    storeInfo: string;
+    licenseNote: string;
+    rights: string;
   };
 }
 
-export const DICTIONARY: Record<Language, Dictionary> = {
+export const DICTIONARIES: Record<Language, Dictionary> = {
   en: {
+    store: {
+      name: "New Mishra Medical Store",
+      tagline: "Trusted Neighborhood Pharmacy",
+      openHours: "Open Daily: 8:00 AM – 10:00 PM",
+      pharmacistBadge: "Licensed Pharmacist On Duty",
+      disclaimer:
+        "Prescription (Rx) medicines are dispensed only after our registered pharmacist verifies a valid doctor's prescription. Self-medication can be harmful.",
+    },
     nav: {
       medicines: "Medicines",
-      requestMedicine: "Request Medicine",
+      requestMedicine: "Request Rare Salt",
       trackOrder: "Track Order",
       admin: "Pharmacist",
       cart: "Cart",
     },
     hero: {
-      badge: "Hybrid Pharmacy • Rx Verified & OTC Ready",
-      title: "Genuine Medicines for Local Families & City Visitors",
+      eyebrow: "Verified Local Pharmacy • OTC & Rx",
+      title: "Genuine medicines, checked by a real pharmacist.",
       subtitle:
-        "Search by medicine name or active salt. Order OTC essentials directly, or upload your doctor's prescription for verified dispensing.",
-      visitorNoteTitle: "Visiting from a Tier-1 or Tier-2 city?",
-      visitorNoteBody:
-        "Check availability before you visit or reserve for fast Store Pickup at Main Market Road.",
-      requestCta: "Check Rare Medicine",
-      trackCta: "Track Existing Order",
+        "Search by medicine name or active salt. Pick up OTC essentials directly at the counter, or upload your doctor's prescription for verified dispensing.",
+      ctaRequest: "Ask for a Rare Medicine",
+      ctaTrack: "Track Your Order",
+      visitorTitle: "Visiting from out of town?",
+      visitorText:
+        "Check availability before walking over—we keep common salts in stock and arrange special brands on request.",
     },
-    filters: {
-      searchPlaceholder: "Search by medicine name, salt (e.g. Paracetamol, Telmisartan)...",
+    catalog: {
+      searchPlaceholder: "Search by medicine name, salt (e.g. Paracetamol), or brand...",
       allCategories: "All Categories",
       allTypes: "All (Rx & OTC)",
-      rxOnly: "Rx Required Only",
-      otcOnly: "OTC / No Rx Only",
-      clearFilters: "Clear Filters",
-      showingCount: "medicines found",
-    },
-    card: {
-      rxBadge: "Rx Required",
-      otcBadge: "OTC • No Rx",
-      saltLabel: "Salt",
-      brandLabel: "Brand",
-      packLabel: "Pack",
+      otcOnly: "OTC Only (No Rx)",
+      rxOnly: "Prescription (Rx)",
+      clearFilters: "Reset",
+      resultsCount: "medicines available",
+      emptyTitle: "Didn't find that medicine?",
+      emptySubtitle:
+        "Send us the medicine name or salt and our pharmacist will check stock or arrange it for you.",
       addToCart: "Add to Cart",
-      added: "In Cart",
-      requestAvailability: "Check Availability",
-      outOfStockNote: "Available on prior request",
+      inCart: "In Cart",
+      requestInstead: "Request Stock",
+      saltLabel: "Salt",
+      brandLabel: "Maker",
+      packLabel: "Pack",
+      otcBadge: "OTC • No Rx",
+      rxBadge: "Rx Required",
     },
     cart: {
-      title: "Your Medicine Order",
-      emptyTitle: "Your cart is empty",
-      emptyBody: "Add medicines or healthcare essentials from the catalog to start an order.",
-      browseCatalog: "Browse Medicines",
-      rxRequiredBannerTitle: "Doctor's Prescription (Parcha) Required",
-      rxRequiredBannerBody:
-        "Your cart contains prescription (Rx) medicine(s). Please upload a clear photo or PDF of a valid doctor's prescription to place this order.",
-      otcOnlyBannerTitle: "No Prescription Required",
-      otcOnlyBannerBody:
-        "Your cart contains only OTC / general healthcare items. You can place this order directly.",
-      fulfillmentTitle: "How would you like to receive your order?",
-      storePickup: "Store Pickup",
-      storePickupDesc: "Best for city visitors & quick counter collection. Zero delivery fee.",
-      localDelivery: "Local Delivery",
-      localDeliveryDesc: "Home delivery in serviceable local pincodes.",
-      customerDetails: "Patient / Customer Details",
-      fullName: "Full Name",
-      phone: "10-Digit Mobile Number",
-      pickupWindow: "Preferred Pickup Time",
-      address: "House / Mohalla / Street Address",
-      landmark: "Nearby Landmark (Required for easy location)",
-      pincode: "6-Digit Pincode",
-      deliveryNotes: "Delivery Notes (Optional)",
-      orderSummary: "Order Summary",
-      totalPayable: "Estimated Total (MRP)",
-      payAtStoreOrDelivery: "Pay via Cash / UPI at store pickup or on delivery after pharmacist verification.",
-      placeOrder: "Place Order",
-      placingOrder: "Placing Order...",
-      orderSuccessTitle: "Order Placed Successfully",
-      orderSuccessBody: "Save your Order ID below to track prescription verification and pickup/delivery status.",
-      trackThisOrder: "Track This Order",
-    },
-    prescription: {
-      title: "Upload Doctor's Prescription (Parcha)",
-      subtitle: "Accepted formats: JPG, PNG, WEBP, or PDF (Max 5 MB)",
-      chooseFile: "Select Prescription Photo / PDF",
-      replaceFile: "Change File",
-      removeFile: "Remove",
-      helper: "Ensure doctor's name, date, and medicine names are clearly readable.",
-      pdfPreviewLabel: "PDF Document Attached",
-      requiredWarning: "Prescription upload is mandatory before placing this order.",
-    },
-    track: {
-      title: "Track Your Order & Rx Status",
-      subtitle: "Enter your Order ID (e.g. NMM-...) or 10-digit mobile number.",
-      searchPlaceholder: "Enter Order ID or 10-digit Mobile Number",
-      searchBtn: "Check Status",
-      noOrdersFound: "No matching orders found. Please check your Order ID or phone number.",
-      recentOrders: "Your Recent Orders on This Device",
-      pharmacistNoteLabel: "Pharmacist Note",
-      reuploadTitle: "Pharmacist requested a clearer prescription",
-      reuploadBtn: "Submit Updated Prescription",
-      reuploadSuccess: "Updated prescription submitted for re-verification.",
+      title: "Your Medicine Bag",
+      subtitle: "Review quantities, attach a prescription if needed, and choose pickup or local delivery.",
+      emptyTitle: "Your bag is empty",
+      emptySubtitle: "Add daily essentials or prescribed medicines from the catalog to get started.",
+      browseBtn: "Browse Medicines",
+      rxNoticeTitle: "Doctor's Prescription Required",
+      rxNoticeText:
+        "Your bag includes prescription (Rx) items. Please upload a clear photo or PDF of your prescription so our pharmacist can verify it.",
+      customerSection: "Patient / Customer Details",
+      nameLabel: "Full Name",
+      phoneLabel: "10-Digit Mobile Number",
+      fulfillmentSection: "Pickup or Local Delivery",
+      pickupOption: "Store Counter Pickup",
+      deliveryOption: "Local Home Delivery",
+      pickupSlotLabel: "Preferred Pickup Window",
+      addressLabel: "House / Street Address",
+      landmarkLabel: "Nearby Landmark (Optional)",
+      pincodeLabel: "6-Digit PIN Code",
+      paymentSection: "Payment Method",
+      subtotalLabel: "Medicines Total",
+      deliveryFeeLabel: "Local Delivery",
+      freeLabel: "Free",
+      totalLabel: "Payable Amount",
+      placeOrderBtn: "Confirm Order",
+      payAndOrderBtn: "Verify Payment & Place Order",
+      processingBtn: "Processing...",
     },
     request: {
-      title: "Request Medicine / Check Availability",
+      title: "Request a Medicine or Rare Salt",
       subtitle:
-        "Looking for a specific brand, chronic refill, or rare medicine? Submit a quick request or message us directly on WhatsApp.",
-      medicineName: "Medicine Name",
-      saltOrStrength: "Salt / Strength (Optional, e.g. 500mg)",
-      yourName: "Your Name",
-      yourPhone: "10-Digit Mobile Number",
-      visitorCity: "Your City / Area (Optional, e.g. Lucknow, Varanasi, Local)",
-      notes: "Quantity or Additional Notes (Optional)",
-      submitBtn: "Save Availability Request",
-      whatsappBtn: "Check Fast on WhatsApp",
-      successTitle: "Request Saved",
-      successBody: "Our pharmacist will check stock and contact you shortly. You can also send this directly on WhatsApp for a faster reply.",
+        "Can't see your prescribed brand in our list? Share the details below—our pharmacist will call you back with availability and price.",
+      medicineLabel: "Medicine Name",
+      saltLabel: "Salt / Strength (Optional)",
+      nameLabel: "Your Name",
+      phoneLabel: "10-Digit Mobile Number",
+      cityLabel: "Locality / Visiting From (Optional)",
+      notesLabel: "Extra Notes (Pack size, urgency, etc.)",
+      submitBtn: "Send Request to Pharmacist",
+      whatsappBtn: "Ask Directly on WhatsApp",
+      successTitle: "Request received",
+      successText: "Our counter pharmacist has logged your request and will call you shortly.",
     },
-    admin: {
-      title: "Pharmacist & Inventory Console",
-      subtitle: "Review prescriptions, update order statuses, manage stock, and bulk import medicines.",
-      tabOrders: "Orders & Rx Queue",
-      tabInventory: "Medicine Inventory",
-      tabRequests: "Availability Requests",
+    track: {
+      title: "Track Your Order",
+      subtitle: "Enter your Order ID (e.g. NMM-...) or 10-digit mobile number to check live status.",
+      searchPlaceholder: "Order ID or 10-digit mobile number",
+      searchBtn: "Check Status",
+      noOrdersTitle: "No matching orders found",
+      noOrdersText: "Double-check your Order ID or mobile number, or place a new order from the store.",
+      pharmacistNoteLabel: "Note from Pharmacist",
+      reuploadTitle: "Pharmacist requested a clearer prescription",
+      reuploadBtn: "Upload Clearer Prescription",
     },
     footer: {
-      disclaimerTitle: "Medical & Regulatory Disclaimer",
-      licenseLabel: "Drug License",
-      pharmacistLabel: "Supervising Pharmacist",
       quickLinks: "Quick Links",
+      storeInfo: "Store Counter",
+      licenseNote: "All medicines are sourced from authorized distributors with proper batch & expiry checks.",
+      rights: "New Mishra Medical Store. All rights reserved.",
     },
   },
+
   hinglish: {
+    store: {
+      name: "New Mishra Medical Store",
+      tagline: "Bharosemand Local Medical Store",
+      openHours: "Rozana Khula: Subah 8:00 – Raat 10:00",
+      pharmacistBadge: "Registered Pharmacist Counter Par",
+      disclaimer:
+        "Prescription (Rx) dawaiyan sirf hamare registered pharmacist dwara doctor ka sahi parcha check karne ke baad hi di jati hain.",
+    },
     nav: {
       medicines: "Dawaiyan",
       requestMedicine: "Dawai Mangwayein",
@@ -252,290 +236,326 @@ export const DICTIONARY: Record<Language, Dictionary> = {
       cart: "Cart",
     },
     hero: {
-      badge: "Hybrid Pharmacy • Rx Verified & OTC Uplabdh",
-      title: "Sthaniya Parivaron aur Bahar se Aaye Logon ke liye Asli Dawaiyan",
+      eyebrow: "Asli Dawaiyan • OTC aur Rx Verification",
+      title: "Asli dawaiyan, pharmacist ki dekh-rekh mein.",
       subtitle:
-        "Dawai ke naam ya salt se khojein. OTC items seedha order karein, aur prescription (Rx) dawaiyon ke liye doctor ka parcha upload karein.",
-      visitorNoteTitle: "Kya aap kisi bade shehar (Tier-1/2) se aaye hain?",
-      visitorNoteBody:
-        "Dukaan par aane se pehle availability check karein ya Main Market Road se fast Store Pickup reserve karein.",
-      requestCta: "Rare Dawai Poochhein",
-      trackCta: "Purana Order Track Karein",
+        "Dawai ke naam ya salt se search karein. Rozmarra ki OTC dawai seedha order karein, ya doctor ka parcha upload karke Rx dawai mangwayein.",
+      ctaRequest: "Rare Dawai Puchhein",
+      ctaTrack: "Order Status Dekhein",
+      visitorTitle: "Bahar se aaye hain?",
+      visitorText:
+        "Aane se pehle stock confirm kar lein—common salts hamesha milte hain aur special brands hum arrange kara dete hain.",
     },
-    filters: {
-      searchPlaceholder: "Dawai ka naam ya salt likhein (jaise Paracetamol, Telmisartan)...",
+    catalog: {
+      searchPlaceholder: "Dawai ka naam, salt (jaise Paracetamol) ya company likhein...",
       allCategories: "Sabhi Categories",
       allTypes: "Sabhi (Rx aur OTC)",
-      rxOnly: "Sirf Parche Wali (Rx)",
-      otcOnly: "Bina Parche Wali (OTC)",
-      clearFilters: "Filter Hatayein",
-      showingCount: "dawaiyan mili",
-    },
-    card: {
-      rxBadge: "Parcha Zaroori (Rx)",
-      otcBadge: "OTC • Bina Parche",
+      otcOnly: "Sirf OTC (Bina Parcha)",
+      rxOnly: "Sirf Rx (Parcha Zaroori)",
+      clearFilters: "Reset",
+      resultsCount: "dawaiyan uplabdh",
+      emptyTitle: "Yeh dawai list mein nahi mili?",
+      emptySubtitle:
+        "Humein dawai ka naam ya salt bhej dein—pharmacist stock check karke aapko call kar lenge.",
+      addToCart: "Cart Mein Dalein",
+      inCart: "Cart Mein Hai",
+      requestInstead: "Stock Puchhein",
       saltLabel: "Salt",
       brandLabel: "Company",
       packLabel: "Pack",
-      addToCart: "Cart mein Jodein",
-      added: "Cart mein Hai",
-      requestAvailability: "Availability Poochhein",
-      outOfStockNote: "Order par mangwayi ja sakti hai",
+      otcBadge: "OTC • Bina Parcha",
+      rxBadge: "Parcha Zaroori",
     },
     cart: {
-      title: "Aapka Dawai Order",
-      emptyTitle: "Aapka cart khali hai",
-      emptyBody: "Order shuru karne ke liye catalog se dawaiyan ya healthcare items jodein.",
-      browseCatalog: "Dawaiyan Dekhein",
-      rxRequiredBannerTitle: "Doctor ka Parcha (Prescription) Zaroori Hai",
-      rxRequiredBannerBody:
-        "Aapke cart mein Rx (parche wali) dawai shamil hai. Order place karne ke liye kripya doctor ke parche ki saaf photo ya PDF upload karein.",
-      otcOnlyBannerTitle: "Parche ki Zaroorat Nahi Hai",
-      otcOnlyBannerBody:
-        "Aapke cart mein sirf OTC / general items hain. Aap seedha order place kar sakte hain.",
-      fulfillmentTitle: "Aap dawai kaise lena chahenge?",
-      storePickup: "Store Pickup (Dukaan se Lein)",
-      storePickupDesc: "Bahar se aaye logon aur jaldi lene ke liye best. Koi delivery charge nahi.",
-      localDelivery: "Local Delivery (Ghar par)",
-      localDeliveryDesc: "Sthaniya serviceable pincodes mein ghar tak delivery.",
-      customerDetails: "Mareez / Grahak ki Jaankari",
-      fullName: "Poora Naam",
-      phone: "10-Ankon ka Mobile Number",
-      pickupWindow: "Dukaan se Lene ka Samay",
-      address: "Makan / Mohalla / Gali ka Pata",
-      landmark: "Paas ki Pehchan / Landmark (Zaroori)",
-      pincode: "6-Ankon ka Pincode",
-      deliveryNotes: "Delivery ke liye koi khaas baat (Optional)",
-      orderSummary: "Order ka Hisaab",
-      totalPayable: "Anumanit Kul Rashi (MRP)",
-      payAtStoreOrDelivery: "Pharmacist verification ke baad dukaan par ya delivery ke samay Cash / UPI se payment karein.",
-      placeOrder: "Order Confirm Karein",
-      placingOrder: "Order ho raha hai...",
-      orderSuccessTitle: "Order Safaltapoorvak Darj Ho Gaya",
-      orderSuccessBody: "Apna Order ID note kar lein taaki aap parcha verification aur delivery status check kar sakein.",
-      trackThisOrder: "Is Order ko Track Karein",
-    },
-    prescription: {
-      title: "Doctor ka Parcha (Prescription) Upload Karein",
-      subtitle: "Sirf JPG, PNG, WEBP, ya PDF (Adhiktham 5 MB)",
-      chooseFile: "Parche ki Photo / PDF Chunein",
-      replaceFile: "File Badlein",
-      removeFile: "Hatayein",
-      helper: "Dhyan rakhein ki doctor ka naam, tareekh aur dawai ka naam saaf dikhai de.",
-      pdfPreviewLabel: "PDF File Judi Hui Hai",
-      requiredWarning: "Is order ko place karne ke liye parcha upload karna anivarya hai.",
-    },
-    track: {
-      title: "Apna Order aur Parcha Status Dekhein",
-      subtitle: "Apna Order ID (jaise NMM-...) ya 10-ankon ka mobile number daalein.",
-      searchPlaceholder: "Order ID ya Mobile Number likhein",
-      searchBtn: "Status Dekhein",
-      noOrdersFound: "Koi order nahi mila. Kripya apna Order ID ya mobile number dobara check karein.",
-      recentOrders: "Is Device par Aapke Haal ke Orders",
-      pharmacistNoteLabel: "Pharmacist ka Sandesh",
-      reuploadTitle: "Pharmacist ne saaf parcha dobara maanga hai",
-      reuploadBtn: "Naya Parcha Bhejein",
-      reuploadSuccess: "Naya parcha jaanch ke liye bhej diya gaya hai.",
+      title: "Aapka Medicine Bag",
+      subtitle: "Dawaiyan check karein, zaroorat ho to parcha upload karein, aur pickup ya delivery chunein.",
+      emptyTitle: "Cart abhi khali hai",
+      emptySubtitle: "Store se apni zaroorat ki dawaiyan select karein.",
+      browseBtn: "Dawaiyan Dekhein",
+      rxNoticeTitle: "Doctor Ka Parcha Zaroori Hai",
+      rxNoticeText:
+        "Aapke cart mein Rx dawaiyan hain. Kripya doctor ke parche ki saaf photo ya PDF upload karein.",
+      customerSection: "Grahak Ki Jankari",
+      nameLabel: "Poora Naam",
+      phoneLabel: "10-Digit Mobile Number",
+      fulfillmentSection: "Pickup ya Local Delivery",
+      pickupOption: "Dukaan Se Pickup",
+      deliveryOption: "Ghar Par Local Delivery",
+      pickupSlotLabel: "Pickup Ka Samay",
+      addressLabel: "Ghar / Mohalle Ka Pata",
+      landmarkLabel: "Aas-paas Ki Pehchan (Optional)",
+      pincodeLabel: "6-Digit PIN Code",
+      paymentSection: "Payment Ka Tarika",
+      subtotalLabel: "Dawaiyon Ka Total",
+      deliveryFeeLabel: "Local Delivery Charge",
+      freeLabel: "Free",
+      totalLabel: "Kul Rashi",
+      placeOrderBtn: "Order Confirm Karein",
+      payAndOrderBtn: "Payment Verify Karke Order Karein",
+      processingBtn: "Process Ho Raha Hai...",
     },
     request: {
-      title: "Dawai Mangwayein / Availability Poochhein",
+      title: "Rare Dawai Ya Salt Mangwayein",
       subtitle:
-        "Koi khaas brand, chronic refill ya rare dawai chahiye? Chhota form bharein ya seedha WhatsApp par poochhein.",
-      medicineName: "Dawai ka Naam",
-      saltOrStrength: "Salt / Power (Optional, jaise 500mg)",
-      yourName: "Aapka Naam",
-      yourPhone: "10-Ankon ka Mobile Number",
-      visitorCity: "Aapka Shehar / Ilaka (Optional, jaise Lucknow, Local)",
-      notes: "Kitne patte chahiye ya koi khaas baat (Optional)",
-      submitBtn: "Request Save Karein",
-      whatsappBtn: "WhatsApp par Turant Poochhein",
-      successTitle: "Request Save Ho Gayi",
-      successBody: "Hamare pharmacist stock check karke aapko jald sampark karenge. Turant jawab ke liye WhatsApp button bhi daba sakte hain.",
+        "Agar doctor ki likhi hui dawai list mein nahi dikh rahi, to neeche detail bhar dein—pharmacist jaldi call karenge.",
+      medicineLabel: "Dawai Ka Naam",
+      saltLabel: "Salt / Power (Optional)",
+      nameLabel: "Aapka Naam",
+      phoneLabel: "10-Digit Mobile Number",
+      cityLabel: "Mohalla / Shehar (Optional)",
+      notesLabel: "Koi Khaas Baat (Pack size, jaldi chahiye, etc.)",
+      submitBtn: "Pharmacist Ko Request Bhejein",
+      whatsappBtn: "Seedha WhatsApp Par Puchhein",
+      successTitle: "Request mil gayi hai",
+      successText: "Hamare pharmacist ne aapki request note kar li hai aur jaldi sampark karenge.",
     },
-    admin: {
-      title: "Pharmacist & Inventory Dashboard",
-      subtitle: "Parche check karein, order status badlein, stock update karein aur bulk import karein.",
-      tabOrders: "Orders & Rx Queue",
-      tabInventory: "Dawai Stock",
-      tabRequests: "Availability Requests",
+    track: {
+      title: "Apna Order Track Karein",
+      subtitle: "Order ID (jaise NMM-...) ya apna 10-digit mobile number daal kar status dekhein.",
+      searchPlaceholder: "Order ID ya 10-digit mobile number",
+      searchBtn: "Status Dekhein",
+      noOrdersTitle: "Koi order nahi mila",
+      noOrdersText: "Apna Order ID ya mobile number ek baar dobara check karein.",
+      pharmacistNoteLabel: "Pharmacist Ka Sandesh",
+      reuploadTitle: "Pharmacist ne saaf parcha dubara manga hai",
+      reuploadBtn: "Naya Parcha Upload Karein",
     },
     footer: {
-      disclaimerTitle: "Chikitsa evam Kanooni Soochna",
-      licenseLabel: "Drug License",
-      pharmacistLabel: "Registered Pharmacist",
       quickLinks: "Zaroori Links",
+      storeInfo: "Dukaan Ka Pata",
+      licenseNote: "Sabhi dawaiyan authorized distributors se proper batch aur expiry check ke baad li jati hain.",
+      rights: "New Mishra Medical Store. Sabhi adhikar surakshit.",
     },
   },
+
   hi: {
+    store: {
+      name: "न्यू मिश्रा मेडिकल स्टोर",
+      tagline: "भरोसेमंद स्थानीय मेडिकल स्टोर",
+      openHours: "प्रतिदिन खुला: सुबह 8:00 – रात 10:00",
+      pharmacistBadge: "पंजीकृत फार्मासिस्ट उपलब्ध",
+      disclaimer:
+        "प्रिस्क्रिप्शन (Rx) दवाएं केवल हमारे पंजीकृत फार्मासिस्ट द्वारा डॉक्टर का वैध पर्चा जांचने के बाद ही दी जाती हैं।",
+    },
     nav: {
-      medicines: "दवाइयां",
+      medicines: "दवाएं",
       requestMedicine: "दवा मंगवाएं",
       trackOrder: "ऑर्डर ट्रैक",
       admin: "फार्मासिस्ट",
       cart: "कार्ट",
     },
     hero: {
-      badge: "हाइब्रिड फार्मेसी • Rx सत्यापित एवं OTC उपलब्ध",
-      title: "स्थानीय परिवारों और बाहर से आए लोगों के लिए असली दवाइयां",
+      eyebrow: "असली दवाएं • OTC एवं Rx सत्यापन",
+      title: "असली दवाएं, अनुभवी फार्मासिस्ट की देखरेख में।",
       subtitle:
-        "दवा के नाम या सॉल्ट से खोजें। सामान्य (OTC) दवाइयां सीधे ऑर्डर करें, और प्रिस्क्रिप्शन (Rx) दवाइयों के लिए डॉक्टर का पर्चा अपलोड करें।",
-      visitorNoteTitle: "क्या आप किसी बड़े शहर (Tier-1/2) से आए हैं?",
-      visitorNoteBody:
-        "दुकान पर आने से पहले स्टॉक की जांच करें या मेन मार्केट रोड से तेज़ स्टोर पिकअप बुक करें।",
-      requestCta: "अन्य दवा पूछें",
-      trackCta: "पुराना ऑर्डर ट्रैक करें",
+        "दवा के नाम या सॉल्ट से खोजें। सामान्य OTC दवाएं सीधे ऑर्डर करें या डॉक्टर का पर्चा अपलोड करके Rx दवाएं मंगवाएं।",
+      ctaRequest: "दुर्लभ दवा पूछें",
+      ctaTrack: "ऑर्डर की स्थिति देखें",
+      visitorTitle: "बाहर से आए हैं?",
+      visitorText:
+        "आने से पहले दवा की उपलब्धता जांच लें—सामान्य सॉल्ट हमेशा उपलब्ध हैं और विशेष ब्रांड हम मंगवा देते हैं।",
     },
-    filters: {
-      searchPlaceholder: "दवा का नाम या सॉल्ट लिखें (जैसे Paracetamol, Telmisartan)...",
+    catalog: {
+      searchPlaceholder: "दवा का नाम, सॉल्ट (जैसे Paracetamol) या कंपनी खोजें...",
       allCategories: "सभी श्रेणियां",
       allTypes: "सभी (Rx और OTC)",
-      rxOnly: "केवल पर्चे वाली (Rx)",
-      otcOnly: "बिना पर्चे वाली (OTC)",
-      clearFilters: "फ़िल्टर हटाएं",
-      showingCount: "दवाइयां मिलीं",
-    },
-    card: {
-      rxBadge: "पर्चा ज़रूरी (Rx)",
-      otcBadge: "OTC • बिना पर्चे",
+      otcOnly: "केवल OTC (बिना पर्चा)",
+      rxOnly: "केवल Rx (पर्चा आवश्यक)",
+      clearFilters: "रीसेट",
+      resultsCount: "दवाएं उपलब्ध",
+      emptyTitle: "यह दवा सूची में नहीं मिली?",
+      emptySubtitle:
+        "हमें दवा का नाम या सॉल्ट भेजें—हमारे फार्मासिस्ट स्टॉक जांचकर आपको कॉल करेंगे।",
+      addToCart: "कार्ट में जोड़ें",
+      inCart: "कार्ट में है",
+      requestInstead: "स्टॉक पूछें",
       saltLabel: "सॉल्ट",
       brandLabel: "कंपनी",
       packLabel: "पैक",
-      addToCart: "कार्ट में जोड़ें",
-      added: "कार्ट में है",
-      requestAvailability: "उपलब्धता पूछें",
-      outOfStockNote: "ऑर्डर पर मंगवाई जा सकती है",
+      otcBadge: "OTC • बिना पर्चा",
+      rxBadge: "पर्चा आवश्यक",
     },
     cart: {
-      title: "आपका दवा ऑर्डर",
+      title: "आपका दवा बैग",
+      subtitle: "मात्रा जांचें, आवश्यकता हो तो पर्चा अपलोड करें और पिकअप या डिलीवरी चुनें।",
       emptyTitle: "आपका कार्ट खाली है",
-      emptyBody: "ऑर्डर शुरू करने के लिए सूची से दवाइयां या हेल्थकेयर उत्पाद जोड़ें।",
-      browseCatalog: "दवाइयां देखें",
-      rxRequiredBannerTitle: "डॉक्टर का पर्चा (Prescription) ज़रूरी है",
-      rxRequiredBannerBody:
-        "आपके कार्ट में Rx (पर्चे वाली) दवा शामिल है। ऑर्डर करने के लिए कृपया डॉक्टर के पर्चे की साफ फोटो या PDF अपलोड करें।",
-      otcOnlyBannerTitle: "पर्चे की आवश्यकता नहीं है",
-      otcOnlyBannerBody:
-        "आपके कार्ट में केवल सामान्य (OTC) उत्पाद हैं। आप सीधे ऑर्डर कर सकते हैं।",
-      fulfillmentTitle: "आप दवा कैसे लेना चाहेंगे?",
-      storePickup: "स्टोर पिकअप (दुकान से लें)",
-      storePickupDesc: "बाहर से आए लोगों और तुरंत लेने के लिए उत्तम। कोई डिलीवरी शुल्क नहीं।",
-      localDelivery: "लोकल डिलीवरी (घर पर)",
-      localDeliveryDesc: "स्थानीय निर्धारित पिनकोड में घर तक डिलीवरी।",
-      customerDetails: "मरीज़ / ग्राहक की जानकारी",
-      fullName: "पूरा नाम",
-      phone: "10 अंकों का मोबाइल नंबर",
-      pickupWindow: "दुकान से लेने का समय",
-      address: "मकान / मोहल्ला / गली का पता",
-      landmark: "पास की पहचान / लैंडमार्क (ज़रूरी)",
-      pincode: "6 अंकों का पिनकोड",
-      deliveryNotes: "डिलीवरी के लिए कोई विशेष निर्देश (वैकल्पिक)",
-      orderSummary: "ऑर्डर का विवरण",
-      totalPayable: "अनुमानित कुल राशि (MRP)",
-      payAtStoreOrDelivery: "फार्मासिस्ट जांच के बाद दुकान पर या डिलीवरी के समय नकद / UPI से भुगतान करें।",
-      placeOrder: "ऑर्डर पक्का करें",
-      placingOrder: "ऑर्डर दर्ज हो रहा है...",
-      orderSuccessTitle: "ऑर्डर सफलतापूर्वक दर्ज हो गया",
-      orderSuccessBody: "अपना ऑर्डर आईडी संभाल कर रखें ताकि आप पर्चे की जांच और डिलीवरी की स्थिति देख सकें।",
-      trackThisOrder: "इस ऑर्डर को ट्रैक करें",
-    },
-    prescription: {
-      title: "डॉक्टर का पर्चा (Prescription) अपलोड करें",
-      subtitle: "मान्य फ़ॉर्मेट: JPG, PNG, WEBP, या PDF (अधिकतम 5 MB)",
-      chooseFile: "पर्चे की फोटो / PDF चुनें",
-      replaceFile: "फ़ाइल बदलें",
-      removeFile: "हटाएं",
-      helper: "सुनिश्चित करें कि डॉक्टर का नाम, तारीख और दवा का नाम साफ दिखाई दे।",
-      pdfPreviewLabel: "PDF फ़ाइल संलग्न है",
-      requiredWarning: "इस ऑर्डर को करने के लिए पर्चा अपलोड करना अनिवार्य है।",
-    },
-    track: {
-      title: "अपना ऑर्डर और पर्चे की स्थिति देखें",
-      subtitle: "अपना ऑर्डर आईडी (जैसे NMM-...) या 10 अंकों का मोबाइल नंबर दर्ज करें।",
-      searchPlaceholder: "ऑर्डर आईडी या मोबाइल नंबर लिखें",
-      searchBtn: "स्थिति देखें",
-      noOrdersFound: "कोई ऑर्डर नहीं मिला। कृपया अपना ऑर्डर आईडी या मोबाइल नंबर दोबारा जांचें।",
-      recentOrders: "इस डिवाइस पर आपके हाल के ऑर्डर",
-      pharmacistNoteLabel: "फार्मासिस्ट का संदेश",
-      reuploadTitle: "फार्मासिस्ट ने साफ पर्चा दोबारा मांगा है",
-      reuploadBtn: "नया पर्चा भेजें",
-      reuploadSuccess: "नया पर्चा दोबारा जांच के लिए भेज दिया गया है।",
+      emptySubtitle: "ऑर्डर शुरू करने के लिए सूची से अपनी आवश्यक दवाएं जोड़ें।",
+      browseBtn: "दवाएं देखें",
+      rxNoticeTitle: "डॉक्टर का पर्चा आवश्यक है",
+      rxNoticeText:
+        "आपके कार्ट में Rx दवाएं हैं। कृपया डॉक्टर के पर्चे की साफ फोटो या PDF अपलोड करें।",
+      customerSection: "ग्राहक का विवरण",
+      nameLabel: "पूरा नाम",
+      phoneLabel: "10 अंकों का मोबाइल नंबर",
+      fulfillmentSection: "पिकअप या स्थानीय डिलीवरी",
+      pickupOption: "दुकान से पिकअप",
+      deliveryOption: "स्थानीय होम डिलीवरी",
+      pickupSlotLabel: "पिकअप का समय",
+      addressLabel: "घर / मोहल्ले का पता",
+      landmarkLabel: "आस-पास की पहचान (वैकल्पिक)",
+      pincodeLabel: "6 अंकों का पिन कोड",
+      paymentSection: "भुगतान का तरीका",
+      subtotalLabel: "दवाओं का कुल मूल्य",
+      deliveryFeeLabel: "डिलीवरी शुल्क",
+      freeLabel: "निःशुल्क",
+      totalLabel: "कुल देय राशि",
+      placeOrderBtn: "ऑर्डर कन्फर्म करें",
+      payAndOrderBtn: "भुगतान सत्यापित कर ऑर्डर करें",
+      processingBtn: "प्रक्रिया जारी है...",
     },
     request: {
-      title: "दवा मंगवाएं / उपलब्धता पूछें",
+      title: "दुर्लभ दवा या सॉल्ट मंगवाएं",
       subtitle:
-        "कोई खास ब्रांड, नियमित दवा या दुर्लभ दवा चाहिए? छोटा फॉर्म भरें या सीधे व्हाट्सऐप पर पूछें।",
-      medicineName: "दवा का नाम",
-      saltOrStrength: "सॉल्ट / पावर (वैकल्पिक, जैसे 500mg)",
-      yourName: "आपका नाम",
-      yourPhone: "10 अंकों का मोबाइल नंबर",
-      visitorCity: "आपका शहर / इलाका (वैकल्पिक, जैसे लखनऊ, लोकल)",
-      notes: "मात्रा या कोई अन्य जानकारी (वैकल्पिक)",
-      submitBtn: "अनुरोध सहेजें",
-      whatsappBtn: "व्हाट्सऐप पर तुरंत पूछें",
-      successTitle: "अनुरोध सहेज लिया गया",
-      successBody: "हमारे फार्मासिस्ट स्टॉक की जांच करके आपसे जल्द संपर्क करेंगे। तुरंत उत्तर के लिए व्हाट्सऐप बटन भी दबा सकते हैं।",
+        "यदि डॉक्टर की लिखी दवा सूची में नहीं मिल रही है, तो नीचे विवरण भरें—फार्मासिस्ट शीघ्र ही कॉल करेंगे।",
+      medicineLabel: "दवा का नाम",
+      saltLabel: "सॉल्ट / पावर (वैकल्पिक)",
+      nameLabel: "आपका नाम",
+      phoneLabel: "10 अंकों का मोबाइल नंबर",
+      cityLabel: "मोहल्ला / शहर (वैकल्पिक)",
+      notesLabel: "अतिरिक्त जानकारी",
+      submitBtn: "फार्मासिस्ट को अनुरोध भेजें",
+      whatsappBtn: "सीधे WhatsApp पर पूछें",
+      successTitle: "अनुरोध प्राप्त हुआ",
+      successText: "हमारे फार्मासिस्ट ने आपका अनुरोध दर्ज कर लिया है और शीघ्र ही संपर्क करेंगे।",
     },
-    admin: {
-      title: "फार्मासिस्ट एवं स्टॉक डैशबोर्ड",
-      subtitle: "पर्चे जांचें, ऑर्डर स्थिति बदलें, स्टॉक अपडेट करें और एक साथ दवाइयां जोड़ें।",
-      tabOrders: "ऑर्डर और Rx कतार",
-      tabInventory: "दवा स्टॉक",
-      tabRequests: "उपलब्धता अनुरोध",
+    track: {
+      title: "अपना ऑर्डर ट्रैक करें",
+      subtitle: "स्थिति देखने के लिए ऑर्डर आईडी या 10 अंकों का मोबाइल नंबर दर्ज करें।",
+      searchPlaceholder: "ऑर्डर आईडी या 10 अंकों का मोबाइल नंबर",
+      searchBtn: "स्थिति देखें",
+      noOrdersTitle: "कोई ऑर्डर नहीं मिला",
+      noOrdersText: "कृपया ऑर्डर आईडी या मोबाइल नंबर दोबारा जांचें।",
+      pharmacistNoteLabel: "फार्मासिस्ट का संदेश",
+      reuploadTitle: "फार्मासिस्ट ने साफ पर्चा दोबारा मांगा है",
+      reuploadBtn: "नया पर्चा अपलोड करें",
     },
     footer: {
-      disclaimerTitle: "चिकित्सा एवं कानूनी सूचना",
-      licenseLabel: "ड्रग लाइसेंस",
-      pharmacistLabel: "रजिस्टर्ड फार्मासिस्ट",
-      quickLinks: "ज़रूरी लिंक",
+      quickLinks: "त्वरित लिंक",
+      storeInfo: "दुकान का पता",
+      licenseNote: "सभी दवाएं अधिकृत वितरकों से बैच और एक्सपायरी जांच के बाद ही ली जाती हैं।",
+      rights: "न्यू मिश्रा मेडिकल स्टोर। सर्वाधिकार सुरक्षित।",
     },
   },
 };
 
 export function getStockLabel(status: StockStatus, lang: Language): string {
   const labels: Record<StockStatus, Record<Language, string>> = {
-    IN_STOCK: { en: "In Stock", hinglish: "Stock Mein Hai", hi: "स्टॉक में है" },
-    LOW_STOCK: { en: "Low Stock", hinglish: "Kam Stock", hi: "कम स्टॉक" },
-    ON_REQUEST: { en: "On Request", hinglish: "Order Par Uplabdh", hi: "ऑर्डर पर उपलब्ध" },
+    IN_STOCK: {
+      en: "In Stock",
+      hinglish: "Stock Mein Hai",
+      hi: "उपलब्ध है",
+    },
+    LOW_STOCK: {
+      en: "Few Strips Left",
+      hinglish: "Kam Stock Bacha Hai",
+      hi: "कम स्टॉक बचा है",
+    },
+    ON_REQUEST: {
+      en: "On Request",
+      hinglish: "Order Par Mangwayenge",
+      hi: "अनुरोध पर उपलब्ध",
+    },
   };
   return labels[status][lang];
 }
 
-export function getOrderStatusLabel(status: OrderStatus, lang: Language): string {
+export function getOrderStatusLabel(
+  status: OrderStatus,
+  lang: Language
+): string {
   const labels: Record<OrderStatus, Record<Language, string>> = {
     PENDING_RX_VERIFICATION: {
-      en: "Pending Prescription Verification",
-      hinglish: "Parcha Jaanch Baaki Hai",
-      hi: "पर्चा जांच बाकी है",
+      en: "Pending Rx Verification",
+      hinglish: "Parcha Check Ho Raha Hai",
+      hi: "पर्चा जांच के लिए लंबित",
     },
     CLARIFICATION_NEEDED: {
-      en: "Clarification Needed (Check Note)",
-      hinglish: "Spashtikaran Zaroori (Note Dekhein)",
-      hi: "स्पष्टीकरण ज़रूरी (नोट देखें)",
+      en: "Clearer Rx Needed",
+      hinglish: "Saaf Parcha Chahiye",
+      hi: "साफ पर्चा आवश्यक है",
     },
     APPROVED: {
       en: "Approved by Pharmacist",
-      hinglish: "Pharmacist dwara Manzoor",
-      hi: "फार्मासिस्ट द्वारा मंजूर",
+      hinglish: "Pharmacist Dwara Approved",
+      hi: "फार्मासिस्ट द्वारा स्वीकृत",
     },
     READY_FOR_PICKUP: {
-      en: "Ready for Store Pickup",
-      hinglish: "Dukaan se Lene ke liye Taiyar",
-      hi: "दुकान से लेने के लिए तैयार",
+      en: "Ready at Counter",
+      hinglish: "Counter Par Tayyar Hai",
+      hi: "काउंटर पर तैयार है",
     },
     DISPATCHED: {
       en: "Out for Local Delivery",
-      hinglish: "Local Delivery ke liye Nikal Chuka",
-      hi: "लोकल डिलीवरी के लिए निकल चुका",
+      hinglish: "Delivery Ke Liye Nikla",
+      hi: "डिलीवरी के लिए निकला",
     },
     COMPLETED: {
       en: "Completed",
       hinglish: "Poora Ho Gaya",
-      hi: "पूरा हो गया",
+      hi: "पूर्ण हो गया",
     },
     CANCELLED: {
       en: "Cancelled",
-      hinglish: "Radd (Cancelled)",
-      hi: "रद्द (Cancelled)",
+      hinglish: "Cancel Ho Gaya",
+      hi: "रद्द कर दिया गया",
+    },
+  };
+  return labels[status][lang];
+}
+
+export function getPaymentMethodLabel(
+  method: PaymentMethod,
+  lang: Language
+): string {
+  const labels: Record<PaymentMethod, Record<Language, string>> = {
+    UPI: {
+      en: "UPI (GPay / PhonePe / Paytm)",
+      hinglish: "UPI (GPay / PhonePe / Paytm)",
+      hi: "UPI (GPay / PhonePe / Paytm)",
+    },
+    CARD: {
+      en: "Debit / Credit Card",
+      hinglish: "Debit / Credit Card",
+      hi: "डेबिट / क्रेडिट कार्ड",
+    },
+    NETBANKING: {
+      en: "Net Banking",
+      hinglish: "Net Banking",
+      hi: "नेट बैंकिंग",
+    },
+    PAY_AT_COUNTER: {
+      en: "Pay at Counter / Cash on Delivery",
+      hinglish: "Counter Par / Cash on Delivery",
+      hi: "काउंटर पर / कैश ऑन डिलीवरी",
+    },
+  };
+  return labels[method][lang];
+}
+
+export function getPaymentStatusLabel(
+  status: PaymentStatus,
+  lang: Language
+): string {
+  const labels: Record<PaymentStatus, Record<Language, string>> = {
+    PAID: {
+      en: "Paid (Verified)",
+      hinglish: "Paid (Verified)",
+      hi: "भुगतान सफल",
+    },
+    PENDING: {
+      en: "Payment Pending",
+      hinglish: "Payment Baki Hai",
+      hi: "भुगतान लंबित",
+    },
+    FAILED: {
+      en: "Payment Failed",
+      hinglish: "Payment Fail Hua",
+      hi: "भुगतान विफल",
+    },
+    PAY_AT_COUNTER: {
+      en: "Pay on Pickup / Delivery",
+      hinglish: "Pickup / Delivery Par Dein",
+      hi: "पिकअप / डिलीवरी पर भुगतान",
     },
   };
   return labels[status][lang];
