@@ -2,7 +2,7 @@
 
 A pharmacy web app built for a local medical store to help customers search medicines, upload prescriptions, and place orders online.
 
-**Live App:** [APNA_LIVE_LINK]
+**Live App:** [https://new-mishra-medical.vercel.app]
 
 ## What it does
 - Multilingual interface supporting English, Hindi, and Hinglish for local users.
